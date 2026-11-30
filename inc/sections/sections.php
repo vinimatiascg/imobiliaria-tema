@@ -88,7 +88,7 @@ function imob_sections_schema() {
 						'Layout do topo',
 						'auto',
 						array(
-							'auto'    => 'Automático (Oferta na página inicial, Clássico nas demais)',
+							'auto'    => 'Automático (Clássico)',
 							'offer'   => 'Oferta (igual à landing da Black Friday)',
 							'classic' => 'Clássico (texto + imagem)',
 						),

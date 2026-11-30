@@ -370,10 +370,9 @@ get_header(); ?>
 
 				<!-- Sidebar -->
 				<aside class="imob-single-sidebar">
-					<!-- Widgets Dedicados de Empreendimento e Construtora -->
+					<!-- Widget do Empreendimento -->
 					<?php 
 					$emp_side   = imob_get_imovel_empreendimento( get_the_ID() );
-					$const_side = imob_get_imovel_construtora( get_the_ID() );
 					?>
 
 					<?php if ( $emp_side && ! empty( $emp_side['nome'] ) ) : ?>
@@ -398,24 +397,6 @@ get_header(); ?>
 								<a href="<?php echo esc_url( $emp_side['url'] ); ?>" class="imob-btn-relation" title="<?php _e( 'Ver todos os imóveis deste empreendimento', 'imobiliaria-tema' ); ?>">
 									<span class="material-symbols-outlined" style="font-size: 18px;">domain</span>
 									<?php _e( 'Ver imóveis deste empreendimento', 'imobiliaria-tema' ); ?> &rarr;
-								</a>
-							<?php endif; ?>
-						</div>
-					<?php endif; ?>
-
-					<?php if ( $const_side && ! empty( $const_side['nome'] ) ) : ?>
-						<div class="imob-sidebar-widget imob-sidebar-const-widget" style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; padding: 22px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
-							<div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent-color); font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-								<span class="material-symbols-outlined" style="font-size: 18px; color: var(--accent-color);">apartment</span>
-								<?php _e( 'Construtora', 'imobiliaria-tema' ); ?>
-							</div>
-							<h3 style="margin: 0 0 12px; font-size: 1.15rem; color: var(--primary-color); font-weight: 700;">
-								<?php echo esc_html( $const_side['nome'] ); ?>
-							</h3>
-							<?php if ( ! empty( $const_side['url'] ) ) : ?>
-								<a href="<?php echo esc_url( $const_side['url'] ); ?>" class="imob-btn-relation" title="<?php _e( 'Ver todos os imóveis desta construtora', 'imobiliaria-tema' ); ?>">
-									<span class="material-symbols-outlined" style="font-size: 18px;">apartment</span>
-									<?php _e( 'Ver imóveis desta construtora', 'imobiliaria-tema' ); ?> &rarr;
 								</a>
 							<?php endif; ?>
 						</div>
@@ -470,6 +451,12 @@ get_header(); ?>
 											<?php endif; ?>
 										</div>
 									</div>
+									<?php if ( $whatsapp ) : ?>
+										<a href="<?php echo esc_url( imob_corretor_whatsapp_url( $whatsapp ) ); ?>" target="_blank" rel="noopener" class="imob-btn-whatsapp-corretor">
+											<?php echo imob_whatsapp_icon_svg(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+											<span><?php esc_html_e( 'Falar com o Corretor', 'imobiliaria-tema' ); ?></span>
+										</a>
+									<?php endif; ?>
 								</div>
 							<?php endforeach; ?>
 						<?php else: 
@@ -519,6 +506,12 @@ get_header(); ?>
 											<?php endif; ?>
 										</div>
 									</div>
+									<?php if ( ! empty( $user_contact['whatsapp'] ) ) : ?>
+										<a href="<?php echo esc_url( imob_corretor_whatsapp_url( $user_contact['whatsapp'] ) ); ?>" target="_blank" rel="noopener" class="imob-btn-whatsapp-corretor">
+											<?php echo imob_whatsapp_icon_svg(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+											<span><?php esc_html_e( 'Falar com o Corretor', 'imobiliaria-tema' ); ?></span>
+										</a>
+									<?php endif; ?>
 								</div>
 							<?php else : ?>
 								<h3 class="widget-title">Contato:</h3>

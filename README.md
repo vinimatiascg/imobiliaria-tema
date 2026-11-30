@@ -8,7 +8,12 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.4.8** (Atualização Recente)
+#### **Versão 1.4.9** (Atualização Recente)
+- **Fim do topo da Black Friday na home**: o layout "Automático" do widget **Topo (hero)** passa a usar sempre o layout **Clássico** (`template-parts/sections/hero.php`). O layout **Oferta** continua disponível para campanhas futuras, escolhendo-o no widget.
+- **Página do imóvel sem o widget da construtora na barra lateral** (`single-imovel.php`). A construtora continua aparecendo no quadro de vínculo, abaixo dos dados do imóvel.
+- **Botão grande "Falar com o Corretor"** no widget **Corretor responsável**, em verde WhatsApp e largura total, abrindo o WhatsApp do corretor com a mensagem pronta sobre o imóvel (título e link). Funções `imob_corretor_whatsapp_url()` e `imob_whatsapp_icon_svg()` em `inc/core/user-profile.php`.
+
+#### **Versão 1.4.8**
 - **Imagens dos imóveis só em JPG 1280px + miniatura**: no upload feito para um imóvel ou empreendimento a foto é convertida para JPG (PNG/WebP/GIF/AVIF/HEIC, transparência vira fundo branco), girada pelo EXIF, reduzida para no máximo 1280px e recebe a marca d'água; fica só esse arquivo e a miniatura 400x300. O original e as outras resoluções não ficam no disco.
 - **Marca d'água em todas as fotos**: antes só era aplicada no upload feito de dentro do imóvel (fotos importadas do RealHomes ou escolhidas da biblioteca ficavam sem) e falhava sem aviso em fotos grandes por falta de memória. Agora é aplicada na imagem já reduzida, uma única vez por foto (meta `_imob_watermarked`, sem marca dupla), e ao salvar um imóvel as fotos ainda não processadas entram na fila automaticamente.
 - **Otimizar imagens e limpar órfãs em segundo plano**: as duas ferramentas de **Opções do Tema** rodam no servidor em lotes (loopback + WP-Cron de reserva), com progresso, log e botão de cancelar; a página pode ser fechada. O otimizador também converte para JPG. A limpeza agora considera galerias em qualquer formato, fotos de corretor (termmeta) e confere se a imagem aparece no conteúdo/Elementor antes de apagar.
