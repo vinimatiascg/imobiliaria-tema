@@ -4,7 +4,7 @@ Theme URI:
 Author: Antigravity
 Author URI: 
 Description: Tema customizado para Imobiliárias com alta performance, suporte a Elementor e otimizado para SEO técnico.
-Version: 1.4.8
+Version: 1.4.9
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: imobiliaria-tema
@@ -749,6 +749,45 @@ a:hover {
 .imob-social-icons {
 	display: flex;
 	gap: 10px;
+}
+
+/* Botão grande do WhatsApp no widget "Corretor responsável" */
+.imob-btn-whatsapp-corretor,
+a.imob-btn-whatsapp-corretor {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	margin-top: 18px;
+	padding: 16px 20px;
+	background-color: #25d366 !important;
+	color: #ffffff !important;
+	border: 0;
+	border-radius: 10px;
+	font-size: 1.1rem;
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none !important;
+	box-shadow: 0 6px 16px rgba(37, 211, 102, 0.35);
+	transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.imob-btn-whatsapp-corretor:hover,
+.imob-btn-whatsapp-corretor:focus {
+	background-color: #1ebe5a !important;
+	color: #ffffff !important;
+	transform: translateY(-2px);
+	box-shadow: 0 8px 20px rgba(37, 211, 102, 0.45);
+}
+
+.imob-btn-whatsapp-corretor .imob-wa-icon {
+	width: 26px;
+	height: 26px;
+	flex-shrink: 0;
 }
 
 .social-icon,

@@ -7,8 +7,10 @@
  */
 
 $layout = isset( $args['layout'] ) ? $args['layout'] : 'auto';
+// "Automático" usa o layout clássico. O layout "Oferta" (campanhas como a
+// Black Friday) só aparece quando escolhido no widget.
 if ( 'auto' === $layout || '' === $layout ) {
-	$layout = is_front_page() ? 'offer' : 'classic';
+	$layout = 'classic';
 }
 
 if ( 'offer' === $layout && function_exists( 'imob_bf_hero_args' ) ) {
