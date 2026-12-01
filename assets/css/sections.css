@@ -382,3 +382,14 @@
 /* O Elementor aplica ".elementor img { height: auto }": reforça a altura das imagens do topo. */
 .hm-hero img.hm-hero-img { height: 100%; max-width: none; }
 .hm-hero--portrait img.hm-hero-img { height: 96%; }
+
+/* ---------- Hero com construtoras (computador) ----------
+   A faixa das construtoras fica presa no rodapé do topo (cerca de 220px de altura).
+   Reserva esse espaço abaixo do texto para ela não cobrir os botões, apoia o
+   retrato em cima da faixa e dá uma coluna fixa para o título das construtoras. */
+@media (min-width: 993px) {
+	.hm-hero--has-partners .hm-hero-content { padding-bottom: 280px; }
+	.hm-hero--portrait.hm-hero--has-partners .hm-hero-media { margin-bottom: 230px; }
+	.hm-hero--has-partners .hm-partners { grid-template-columns: calc(max(24px, (100vw - 1320px) / 2 + 24px) + 340px) minmax(0, 1fr); }
+	.hm-hero--has-partners .hm-partners-title { max-width: none; }
+}
