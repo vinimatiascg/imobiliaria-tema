@@ -8,7 +8,10 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.4.9** (Atualização Recente)
+#### **Versão 1.4.10** (Atualização Recente)
+- **Topo da home com construtoras corrigido no computador** (`assets/css/sections.css`): com o layout Clássico na página inicial, a faixa branca das construtoras (presa no rodapé do topo) cobria os botões "Ver imóveis" e "Entre em contato" e o título das construtoras em telas de 993px a 1920px. Agora o texto reserva o espaço da faixa, o retrato fica apoiado em cima dela em vez de cortado, e o título "Trabalhamos com as principais construtoras do mercado" ganha uma coluna fixa (antes ficava espremido em 6 linhas em telas largas). Celular e tablet não mudam.
+
+#### **Versão 1.4.9**
 - **Fim do topo da Black Friday na home**: o layout "Automático" do widget **Topo (hero)** passa a usar sempre o layout **Clássico** (`template-parts/sections/hero.php`). O layout **Oferta** continua disponível para campanhas futuras, escolhendo-o no widget.
 - **Página do imóvel sem o widget da construtora na barra lateral** (`single-imovel.php`). A construtora continua aparecendo no quadro de vínculo, abaixo dos dados do imóvel.
 - **Botão grande "Falar com o Corretor"** no widget **Corretor responsável**, em verde WhatsApp e largura total, abrindo o WhatsApp do corretor com a mensagem pronta sobre o imóvel (título e link). Funções `imob_corretor_whatsapp_url()` e `imob_whatsapp_icon_svg()` em `inc/core/user-profile.php`.
