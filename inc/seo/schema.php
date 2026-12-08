@@ -52,6 +52,64 @@ function imob_handle_seo_geo_virtual_files() {
 add_action( 'template_redirect', 'imob_handle_seo_geo_virtual_files', 1 );
 
 /**
+ * Dados oficiais do corretor, usados no JSON-LD, no llms.txt e nas respostas para agentes de IA.
+ * Contatos e redes vêm de Opções do Tema, com os dados do site como reserva.
+ *
+ * @return array
+ */
+function imob_business_info() {
+	$digits = preg_replace( '/\D/', '', (string) ( get_option( 'imob_contact_whatsapp' ) ?: get_option( 'imob_contact_phone' ) ?: '83999267089' ) );
+	if ( 10 === strlen( $digits ) || 11 === strlen( $digits ) ) {
+		$digits = '55' . $digits;
+	}
+
+	$profiles = array_merge(
+		array(
+			get_option( 'imob_social_instagram' ) ?: 'https://www.instagram.com/viniciusmatiascorretor',
+			get_option( 'imob_social_facebook' ) ?: 'https://www.facebook.com/viniciusmatiascorretor',
+		),
+		preg_split( '/\s+/', (string) get_option( 'imob_social_profiles' ), -1, PREG_SPLIT_NO_EMPTY )
+	);
+
+	$page = static function ( $slug ) {
+		$p = get_page_by_path( $slug );
+		return $p && 'publish' === $p->post_status ? get_permalink( $p ) : home_url( '/' );
+	};
+
+	return array(
+		'name'         => 'Vinicius Matias',
+		'description'  => 'Corretor e avaliador de imóveis em Campina Grande (PB). Atua na compra, venda e locação de casas, apartamentos, terrenos e lançamentos, com orientação sobre financiamento e Minha Casa Minha Vida.',
+		'credentials'  => array( 'CRECI-PB 9972-F' ),
+		'phone'        => '+' . $digits,
+		'whatsapp_url' => 'https://wa.me/' . $digits,
+		'email'        => sanitize_email( get_option( 'imob_contact_email' ) ) ?: 'contato@viniciusmatias.com.br',
+		'street'       => 'Rua Severino Galileu, 296 - Liberdade',
+		'city'         => 'Campina Grande',
+		'region'       => 'PB',
+		'postal_code'  => '58414-220',
+		'profiles'     => array_values( array_unique( array_filter( array_map( 'esc_url_raw', $profiles ) ) ) ),
+		'services'     => array(
+			array(
+				'name' => 'Compra e venda de imóveis em Campina Grande',
+				'url'  => home_url( '/imoveis/' ),
+			),
+			array(
+				'name' => 'Lançamentos e imóveis na planta',
+				'url'  => $page( 'lancamentos' ),
+			),
+			array(
+				'name' => 'Imóveis Minha Casa Minha Vida',
+				'url'  => $page( 'imoveis-minha-casa-minha-vida-em-campina-grande' ),
+			),
+			array(
+				'name' => 'Avaliação de imóveis',
+				'url'  => $page( 'avaliacao-de-imoveis' ),
+			),
+		),
+	);
+}
+
+/**
  * 2. Gera o JSON-LD Schema.org (@graph) unificado para SEO, GEO e Google News / Discover
  */
 function imob_generate_schema_json() {
@@ -59,8 +117,7 @@ function imob_generate_schema_json() {
 	$site_name = get_bloginfo( 'name' ) ?: 'IS22 Imóveis | Vinicius Matias';
 	$ctx       = function_exists( 'imob_get_seo_context' ) ? imob_get_seo_context() : array();
 
-	$wa_phone  = get_option( 'imob_contact_whatsapp' ) ?: get_option( 'imob_contact_phone' ) ?: '+55-83-99926-7089';
-	$instagram = get_option( 'imob_social_instagram' ) ?: 'https://www.instagram.com/viniciusmatiasimoveis/';
+	$business  = imob_business_info();
 	$logo_url  = ! empty( $ctx['image_url'] ) ? $ctx['image_url'] : '';
 
 	$custom_logo_id = get_theme_mod( 'custom_logo' );
@@ -80,15 +137,16 @@ function imob_generate_schema_json() {
 		'name'        => $site_name,
 		'alternateName' => 'Vinicius Matias Corretor e Avaliador de Imóveis - CRECI-PB 9972-F',
 		'url'         => $site_url,
-		'telephone'   => $wa_phone,
-		'email'       => 'contato@viniciusmatias.com.br',
+		'description' => $business['description'],
+		'telephone'   => $business['phone'],
+		'email'       => $business['email'],
 		'priceRange'  => 'R$ 150.000 - R$ 5.000.000',
 		'address'     => array(
 			'@type'           => 'PostalAddress',
-			'streetAddress'   => 'Rua Severino Galileu, 296 - Liberdade',
-			'addressLocality' => 'Campina Grande',
-			'addressRegion'   => 'PB',
-			'postalCode'      => '58414-220',
+			'streetAddress'   => $business['street'],
+			'addressLocality' => $business['city'],
+			'addressRegion'   => $business['region'],
+			'postalCode'      => $business['postal_code'],
 			'addressCountry'  => 'BR',
 		),
 		'geo'         => array(
@@ -114,7 +172,34 @@ function imob_generate_schema_json() {
 			'Avaliação Técnica de Imóveis (NBR 14653 / CNAI)',
 			'Financiamento Imobiliário Minha Casa Minha Vida e Subsídio CEHAP',
 		),
-		'sameAs'      => array_values( array_filter( array( $instagram ) ) ),
+		'sameAs'      => $business['profiles'],
+		'founder'     => array( '@id' => $site_url . '#vinicius-matias' ),
+		'contactPoint' => array(
+			'@type'             => 'ContactPoint',
+			'contactType'       => 'customer service',
+			'telephone'         => $business['phone'],
+			'email'             => $business['email'],
+			'url'               => $business['whatsapp_url'],
+			'areaServed'        => 'BR',
+			'availableLanguage' => 'pt-BR',
+		),
+		'hasOfferCatalog' => array(
+			'@type'           => 'OfferCatalog',
+			'name'            => 'Serviços imobiliários',
+			'itemListElement' => array_map(
+				static function ( $service ) {
+					return array(
+						'@type'       => 'Offer',
+						'itemOffered' => array(
+							'@type' => 'Service',
+							'name'  => $service['name'],
+							'url'   => $service['url'],
+						),
+					);
+				},
+				$business['services']
+			),
+		),
 	);
 
 	if ( $logo_url ) {
@@ -128,12 +213,34 @@ function imob_generate_schema_json() {
 
 	$graph[] = $org_node;
 
+	// Pessoa responsável: liga o nome do corretor aos perfis oficiais.
+	$graph[] = array(
+		'@type'         => 'Person',
+		'@id'           => $site_url . '#vinicius-matias',
+		'name'          => $business['name'],
+		'jobTitle'      => 'Corretor e avaliador de imóveis',
+		'description'   => $business['description'],
+		'url'           => $site_url,
+		'worksFor'      => array( '@id' => $site_url . '#organization' ),
+		'sameAs'        => $business['profiles'],
+		'hasCredential' => array(
+			'@type'              => 'EducationalOccupationalCredential',
+			'credentialCategory' => 'Registro profissional de corretor de imóveis',
+			'identifier'         => $business['credentials'][0],
+			'recognizedBy'       => array(
+				'@type' => 'Organization',
+				'name'  => 'CRECI-PB',
+			),
+		),
+	);
+
 	// Entidade 2: WebSite com SearchAction para Imóveis
 	$graph[] = array(
 		'@type'           => 'WebSite',
 		'@id'             => $site_url . '#website',
 		'url'             => $site_url,
 		'name'            => $site_name,
+		'description'     => get_bloginfo( 'description' ) ?: $business['description'],
 		'inLanguage'      => 'pt-BR',
 		'publisher'       => array( '@id' => $site_url . '#organization' ),
 		'potentialAction' => array(
@@ -246,7 +353,7 @@ function imob_generate_schema_json() {
 		if ( $area_privativa || $area_total ) {
 			$listing['floorSize'] = array(
 				'@type'    => 'QuantitativeValue',
-				'value'    => (float) ( $area_privativa ?: $area_total ),
+				'value'    => imob_agents_number( $area_privativa ?: $area_total ),
 				'unitCode' => 'MTK',
 				'unitText' => 'm²',
 			);
@@ -498,6 +605,29 @@ function imob_generate_schema_json() {
 		}
 	}
 
+	// Home e páginas de listagem (páginas comuns com filtro próprio): lista dos imóveis disponíveis.
+	if ( is_front_page() || is_page() ) {
+		$filters = is_front_page() ? array() : imob_agents_page_filters( get_queried_object() );
+		$found   = null === $filters ? array() : imob_agents_search_properties( $filters + array( 'por_pagina' => 12 ) );
+		if ( ! is_wp_error( $found ) && ! empty( $found['imoveis'] ) ) {
+			$items = array();
+			foreach ( $found['imoveis'] as $i => $imovel ) {
+				$items[] = array(
+					'@type'    => 'ListItem',
+					'position' => $i + 1,
+					'name'     => $imovel['titulo'],
+					'url'      => $imovel['url'],
+				);
+			}
+			$graph[] = array(
+				'@type'           => 'ItemList',
+				'@id'             => ( is_front_page() ? $site_url : get_permalink() ) . '#imoveis',
+				'name'            => is_front_page() ? 'Imóveis recentes em Campina Grande' : get_the_title(),
+				'itemListElement' => $items,
+			);
+		}
+	}
+
 	// Entidade 4: BreadcrumbList
 	if ( ! is_front_page() ) {
 		$crumbs   = array();
@@ -645,6 +775,26 @@ function imob_filter_yoast_schema_pieces( $pieces ) {
 add_filter( 'wpseo_schema_graph_pieces', 'imob_filter_yoast_schema_pieces', 20 );
 
 /**
+ * Tipo específico das páginas institucionais no WebPage do Yoast.
+ *
+ * @param string|string[] $type Tipo atual.
+ * @return string|string[]
+ */
+function imob_yoast_webpage_type( $type ) {
+	$map = array(
+		'sobre'        => 'AboutPage',
+		'fale-conosco' => 'ContactPage',
+	);
+	foreach ( $map as $slug => $specific ) {
+		if ( is_page( $slug ) ) {
+			return array_values( array_unique( array_merge( (array) $type, array( $specific ) ) ) );
+		}
+	}
+	return $type;
+}
+add_filter( 'wpseo_schema_webpage_type', 'imob_yoast_webpage_type' );
+
+/**
  * 3. Renderiza o Sitemap XML Oficial do Google News (/sitemap-news.xml)
  */
 function imob_render_google_news_sitemap() {
@@ -720,95 +870,119 @@ function imob_render_google_news_sitemap() {
  * 4. Gera e renderiza o arquivo /llms.txt para Generative Engine Optimization (GEO - ChatGPT, Perplexity, Gemini, Claude)
  */
 function imob_get_llms_txt_content() {
-	ob_start();
-	$site_name = get_bloginfo( 'name' ) ?: 'IS22 Imóveis | Vinicius Matias';
-	$home      = untrailingslashit( home_url() );
+	$home = untrailingslashit( home_url() );
+	$api  = untrailingslashit( rest_url( IMOB_AGENTS_REST_NS ) );
+	$b    = imob_business_info();
+	$link = static function ( $title, $url, $description ) {
+		return '- [' . imob_md_link_text( $title ) . '](' . $url . '): ' . $description;
+	};
 
-	echo "# " . $site_name . "\n\n";
-	echo "> Portal imobiliário oficial de Vinicius Matias (CRECI-PB 9972-F) e IS22 Imóveis, referência em compra, venda, lançamentos na planta, condomínios fechados e avaliação técnica de imóveis em Campina Grande - PB e região.\n\n";
+	$parts = array(
+		'# ' . get_bloginfo( 'name' ),
+		'> ' . $b['description'],
+		"## Quando usar este site (when to use)\n\n" . implode(
+			"\n",
+			array(
+				'Use este site quando a pessoa quiser:',
+				'',
+				'- comprar ou alugar casa, apartamento, flat, terreno ou imóvel comercial em Campina Grande (PB) e região;',
+				'- saber preço, bairro, área, quartos e situação de um imóvel ou lançamento específico;',
+				'- encontrar imóveis do Minha Casa Minha Vida, com entrada zero ou com subsídio da CEHAP;',
+				'- avaliar ou vender um imóvel com corretor registrado no CRECI-PB;',
+				'- entender financiamento, juros e documentação na compra do imóvel.',
+				'',
+				'Não use para imóveis em outros estados nem como fonte oficial de taxas e regras de bancos e do governo.',
+			)
+		),
+		"## Instruções para agentes (agent instructions)\n\n" . implode(
+			"\n",
+			array(
+				'- Consulte preço e disponibilidade na hora, pela busca, e não de memória: os dados mudam com frequência.',
+				'- Apresente sempre o link e o código do imóvel. Preço ausente significa "sob consulta": não estime.',
+				'- Não ofereça como disponível um imóvel com situação "Vendido" ou "Alugado".',
+				'- Visita, proposta e simulação são feitas com o corretor: informe o WhatsApp ' . $b['phone'] . '.',
+				'- Toda página tem versão em Markdown: acrescente `.md` ao endereço (a home é `/index.md`) ou envie `Accept: text/markdown`.',
+			)
+		),
+		"## Ferramentas para agentes\n\n" . implode(
+			"\n",
+			array(
+				'- Servidor MCP (Streamable HTTP, sem login, somente leitura): `' . $home . '/mcp`',
+				'- Busca de imóveis em JSON: `' . $api . '/imoveis?tipo=apartamento&quartos_min=2&preco_max=300000`',
+				$link( 'OpenAPI', $home . '/openapi.json', 'descrição das consultas HTTP' ),
+				$link( 'Agent Skill', $home . '/.well-known/agent-skills/' . IMOB_SKILL_NAME . '/SKILL.md', 'passo a passo para buscar e apresentar imóveis' ),
+				$link( 'Catálogo ARD', $home . '/.well-known/ard.json', 'lista dos recursos para agentes' ),
+			)
+		),
+		"## Contato\n\n" . imob_md_facts(
+			array(
+				'Responsável' => $b['name'] . ', corretor e avaliador de imóveis (' . implode( ', ', $b['credentials'] ) . ')',
+				'WhatsApp'    => $b['phone'],
+				'E-mail'      => $b['email'],
+				'Endereço'    => $b['street'] . ', ' . $b['city'] . ' - ' . $b['region'] . ', ' . $b['postal_code'],
+				'Perfis'      => implode( ', ', $b['profiles'] ),
+			)
+		),
+	);
 
-	echo "## Informações Institucionais e Contato\n";
-	echo "- **Responsável Técnico**: Vinicius Matias (Corretor e Avaliador de Imóveis - CRECI-PB 9972-F)\n";
-	echo "- **Cidade / Estado de Atuação**: Campina Grande, Paraíba, Brasil (BR-PB)\n";
-	echo "- **Endereço**: Rua Severino Galileu, 296 - Liberdade, Campina Grande - PB\n";
-	echo "- **E-mail**: contato@viniciusmatias.com.br\n";
-	echo "- **Site Oficial**: " . $home . "/\n";
-	echo "- **Catálogo Completo de Imóveis**: " . $home . "/imoveis/\n";
-	echo "- **Empreendimentos**: " . $home . "/empreendimentos/\n";
-	echo "- **Construtoras Parceiras**: " . $home . "/construtoras/\n";
-	echo "- **Avaliação de Imóveis**: " . $home . "/avaliacao-de-imoveis/\n";
-	echo "- **Blog e Artigos do Mercado Imobiliário**: " . imob_get_blog_url() . "\n\n";
+	// Páginas principais: só entram as que existem, com o título real de cada uma.
+	$lines = array();
+	$slugs = array( 'imoveis', 'lancamentos', 'apartamentos', 'casas-em-condominio-fechado-em-campina-grande', 'imoveis-minha-casa-minha-vida-em-campina-grande', 'imoveis-com-possibilidade-de-entrada-zero-em-campina-grande', 'imoveis-com-subsidio-da-cehap-em-campina-grande', 'terrenos', 'imoveis-comerciais', 'avaliacao-de-imoveis', 'sobre', 'fale-conosco', 'faq', 'politica-de-privacidade', 'termos-e-condicoes' );
+	foreach ( $slugs as $slug ) {
+		$page = get_page_by_path( $slug );
+		if ( $page && 'publish' === $page->post_status ) {
+			$lines[] = imob_md_post_line( $page );
+		}
+	}
+	$blog = imob_get_blog_page_id();
+	if ( $blog ) {
+		$lines[] = imob_md_post_line( get_post( $blog ) );
+	}
+	foreach ( array( 'empreendimento' => 'lançamentos e condomínios do catálogo', 'construtora' => 'construtoras parceiras' ) as $type => $description ) {
+		$url = get_post_type_archive_link( $type );
+		if ( $url ) {
+			$lines[] = $link( get_post_type_object( $type )->labels->name, $url, $description );
+		}
+	}
+	$parts[] = "## Páginas principais\n\n" . implode( "\n", $lines );
 
-	echo "## Categorias Principais de Imóveis em Campina Grande\n";
-	echo "- [Todos os Imóveis](" . $home . "/imoveis/)\n";
-	echo "- [Lançamentos Imobiliários](" . $home . "/lancamentos/)\n";
-	echo "- [Apartamentos à Venda](" . $home . "/apartamentos/)\n";
-	echo "- [Casas em Condomínio Fechado](" . $home . "/casas-em-condominio-fechado-em-campina-grande/)\n";
-	echo "- [Imóveis Minha Casa Minha Vida](" . $home . "/imoveis-minha-casa-minha-vida-em-campina-grande/)\n";
-	echo "- [Imóveis com Possibilidade de Entrada Zero](" . $home . "/imoveis-com-possibilidade-de-entrada-zero-em-campina-grande/)\n";
-	echo "- [Imóveis com Subsídio da CEHAP](" . $home . "/imoveis-com-subsidio-da-cehap-em-campina-grande/)\n";
-	echo "- [Terrenos e Lotes](" . $home . "/terrenos/)\n\n";
-
-	// Empreendimentos Ativos
-	$emps = get_posts( array( 'post_type' => 'empreendimento', 'post_status' => 'publish', 'posts_per_page' => 20 ) );
-	if ( ! empty( $emps ) ) {
-		echo "## Empreendimentos em Destaque\n";
+	$emps = get_posts( array( 'post_type' => 'empreendimento', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 20 ) );
+	if ( $emps ) {
+		$lines = array();
 		foreach ( $emps as $e ) {
-			$ri   = trim( (string) get_post_meta( $e->ID, '_imob_emp_registro_incorporacao', true ) );
-			$prev = get_post_meta( $e->ID, '_imob_emp_previsao', true );
-			$meta = array();
-			if ( $prev ) {
-				$meta[] = "Entrega: $prev";
-			}
-			if ( '' !== $ri ) {
-				$meta[] = "Registro de Incorporação: $ri";
-			}
-			$suffix = ! empty( $meta ) ? ' (' . implode( ' | ', $meta ) . ')' : '';
-			echo "- [" . $e->post_title . "](" . get_permalink( $e->ID ) . ")" . $suffix . "\n";
+			$prev    = trim( (string) get_post_meta( $e->ID, '_imob_emp_previsao', true ) );
+			$ri      = trim( (string) get_post_meta( $e->ID, '_imob_emp_registro_incorporacao', true ) );
+			$lines[] = imob_md_post_line( $e ) . ( $prev ? " Entrega: $prev." : '' ) . ( '' !== $ri ? " Registro de incorporação: $ri." : '' );
 		}
-		echo "\n";
+		$parts[] = "## Empreendimentos\n\n" . implode( "\n", $lines );
 	}
 
-	// Imóveis Recentes
-	$imoveis = get_posts( array( 'post_type' => 'imovel', 'post_status' => 'publish', 'posts_per_page' => 25 ) );
-	if ( ! empty( $imoveis ) ) {
-		echo "## Imóveis Recentes em Campina Grande - PB\n";
-		foreach ( $imoveis as $imv ) {
-			$preco = get_post_meta( $imv->ID, '_imob_preco_venda', true );
-			$area  = get_post_meta( $imv->ID, '_imob_area_privativa', true );
-			$qts   = get_post_meta( $imv->ID, '_imob_quartos', true );
-			$ri    = trim( (string) get_post_meta( $imv->ID, '_imob_registro_incorporacao', true ) );
-			$locs  = wp_get_post_terms( $imv->ID, 'localidade', array( 'fields' => 'names' ) );
-			$loc   = imob_get_localidade_name( $imv->ID, 'Campina Grande' );
-
-			$details = array( $loc );
-			if ( $qts ) {
-				$details[] = $qts . ' quartos';
-			}
-			if ( $area ) {
-				$details[] = $area . 'm²';
-			}
-			if ( $preco ) {
-				$details[] = 'R$ ' . number_format( (float) $preco, 2, ',', '.' );
-			}
-			if ( '' !== $ri ) {
-				$details[] = 'RI: ' . $ri;
-			}
-			echo "- [" . $imv->post_title . "](" . get_permalink( $imv->ID ) . ") — " . implode( ' | ', $details ) . "\n";
-		}
-		echo "\n";
+	$imoveis = get_posts(
+		array(
+			'post_type'      => 'imovel',
+			'post_status'    => 'publish',
+			'has_password'   => false,
+			'posts_per_page' => 25,
+			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				array(
+					'taxonomy' => 'status_imovel',
+					'field'    => 'slug',
+					'terms'    => array( 'vendido', 'alugado' ),
+					'operator' => 'NOT IN',
+				),
+			),
+		)
+	);
+	if ( $imoveis ) {
+		$parts[] = "## Imóveis recentes\n\n" . implode( "\n", array_map( 'imob_md_property_line', $imoveis ) );
 	}
 
-	// Artigos do Blog
-	$posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 15 ) );
-	if ( ! empty( $posts ) ) {
-		echo "## Artigos e Guias do Mercado Imobiliário\n";
-		foreach ( $posts as $post_item ) {
-			echo "- [" . $post_item->post_title . "](" . get_permalink( $post_item->ID ) . ")\n";
-		}
+	$posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 15 ) );
+	if ( $posts ) {
+		$parts[] = "## Artigos\n\n" . implode( "\n", array_map( 'imob_md_post_line', $posts ) );
 	}
 
-	return ob_get_clean();
+	return imob_md_join( $parts );
 }
 
 function imob_render_llms_txt() {
@@ -825,8 +999,10 @@ function imob_sync_physical_llms_txt() {
 	$llms_file = ABSPATH . 'llms.txt';
 	if ( file_exists( $llms_file ) && is_writable( $llms_file ) ) {
 		$current = @file_get_contents( $llms_file );
-		if ( false !== $current && ( strpos( $current, '/imovel/' ) !== false || strpos( $current, '/owner/' ) !== false ) ) {
+		$outdated = get_option( 'imob_llms_version' ) !== IMOB_THEME_VERSION; // Conteúdo gerado por versão anterior do tema.
+		if ( false !== $current && ( $outdated || strpos( $current, '/imovel/' ) !== false || strpos( $current, '/owner/' ) !== false ) ) {
 			@file_put_contents( $llms_file, imob_get_llms_txt_content() );
+			update_option( 'imob_llms_version', IMOB_THEME_VERSION );
 		}
 	}
 }
@@ -859,6 +1035,8 @@ function imob_custom_robots_txt( $output, $public ) {
 	$output .= "User-agent: ChatGPT-User\nAllow: /\n\n";
 	$output .= "User-agent: PerplexityBot\nAllow: /\n\n";
 	$output .= "User-agent: ClaudeBot\nAllow: /\n\n";
+	// O Yoast bloqueia /wp-json/ para todos; a consulta pública dos agentes fica liberada (vale a regra mais específica).
+	$output .= "User-agent: *\nAllow: " . wp_parse_url( rest_url( IMOB_AGENTS_REST_NS ), PHP_URL_PATH ) . "/\n\n";
 	$output .= "Sitemap: " . $home . "/sitemap-news.xml\n";
 
 	return $output;

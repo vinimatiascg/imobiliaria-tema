@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'IMOB_THEME_VERSION', '1.4.10' );
+define( 'IMOB_THEME_VERSION', '1.5.0' );
 define( 'IMOB_THEME_DIR', trailingslashit( get_template_directory() ) );
 define( 'IMOB_THEME_URL', trailingslashit( get_template_directory_uri() ) );
 
@@ -48,6 +48,10 @@ $imob_includes = [
 	'inc/elementor/widgets-registration.php',
 	'inc/elementor/dynamic-tags.php',
 	'inc/seo/schema.php',
+	'inc/agents/tools.php',
+	'inc/agents/markdown.php',
+	'inc/agents/mcp.php',
+	'inc/agents/discovery.php',
 	'inc/api/xml-feed.php',
 	'inc/importers/realhomes-importer.php',
 	'inc/admin/term-hierarchy.php',

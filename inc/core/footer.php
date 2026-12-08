@@ -395,6 +395,21 @@ function imob_footer_visited_html() {
 }
 
 /**
+ * Links institucionais da barra inferior (só as páginas publicadas).
+ */
+function imob_footer_legal_html() {
+	$links = imob_agents_institutional_links();
+	if ( ! $links ) {
+		return;
+	}
+	echo '<nav class="footer-legal" aria-label="' . esc_attr__( 'Institucional', 'imobiliaria-tema' ) . '">';
+	foreach ( $links as $label => $url ) {
+		echo '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+	}
+	echo '</nav>';
+}
+
+/**
  * Assinatura do desenvolvedor (mesma tipografia do logo de vmatias.dev).
  */
 function imob_footer_developer_html() {

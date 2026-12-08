@@ -4,7 +4,7 @@ Theme URI:
 Author: Antigravity
 Author URI: 
 Description: Tema customizado para Imobiliárias com alta performance, suporte a Elementor e otimizado para SEO técnico.
-Version: 1.4.10
+Version: 1.5.0
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: imobiliaria-tema
@@ -215,6 +215,9 @@ a:hover {
 	gap: 12px 24px;
 	flex-wrap: wrap;
 }
+.footer-bottom .footer-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.footer-bottom .footer-legal a { color: rgba(244, 244, 242, .7); text-decoration: none; }
+.footer-bottom .footer-legal a:hover { color: #f4f4f2; text-decoration: underline; }
 .footer-bottom .developer { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .footer-bottom .developer-label { color: rgba(244, 244, 242, .55); }
 
@@ -243,6 +246,7 @@ a:hover {
 
 @media (max-width: 576px) {
 	.footer-bottom-inner { flex-direction: column; text-align: center; }
+	.footer-bottom .footer-legal,
 	.footer-bottom .developer { justify-content: center; }
 	.vm-who { white-space: normal; }
 }
