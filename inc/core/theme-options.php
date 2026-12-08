@@ -21,6 +21,7 @@ function imob_register_theme_options() {
 	register_setting( 'imob_theme_options_group', 'imob_recaptcha_key' );
 	register_setting( 'imob_theme_options_group', 'imob_social_instagram' );
 	register_setting( 'imob_theme_options_group', 'imob_social_facebook' );
+	register_setting( 'imob_theme_options_group', 'imob_social_profiles', array( 'sanitize_callback' => 'sanitize_textarea_field' ) );
 	register_setting( 'imob_theme_options_group', 'imob_contact_phone' );
 	register_setting( 'imob_theme_options_group', 'imob_contact_whatsapp' );
 	register_setting( 'imob_theme_options_group', 'imob_whatsapp_default_message' );
@@ -76,6 +77,14 @@ function imob_theme_options_html() {
 				<tr valign="top">
 					<th scope="row">Facebook URL</th>
 					<td><input type="url" name="imob_social_facebook" value="<?php echo esc_attr( get_option('imob_social_facebook') ); ?>" class="regular-text" placeholder="https://facebook.com/..." /></td>
+				</tr>
+
+				<tr valign="top">
+					<th scope="row">Outros perfis oficiais</th>
+					<td>
+						<textarea name="imob_social_profiles" rows="4" class="large-text" placeholder="https://www.youtube.com/@..."><?php echo esc_textarea( get_option( 'imob_social_profiles' ) ); ?></textarea>
+						<p class="description">Um endereço por linha (YouTube, LinkedIn, Google Maps, TikTok). Entram nos dados estruturados para o Google e as IAs reconhecerem seus perfis.</p>
+					</td>
 				</tr>
 
 				<tr valign="top">

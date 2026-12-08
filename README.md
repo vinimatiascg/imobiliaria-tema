@@ -4,11 +4,19 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ---
 
-## 🚀 Versão Atual: `1.4.8`
+## 🚀 Versão Atual: `1.5.0`
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.4.10** (Atualização Recente)
+#### **Versão 1.5.0** (Atualização Recente)
+- **Site pronto para agentes de IA** (`inc/agents/`): quatro consultas públicas e somente leitura (buscar imóveis, ler página, buscar artigos e contato do corretor), definidas uma única vez em `tools.php` e oferecidas por API REST (`/wp-json/imob-agentes/v1/`), servidor MCP (`/mcp`) e WebMCP no navegador (`assets/js/webmcp.js`). Imóveis vendidos ou alugados ficam de fora por padrão.
+- **Páginas em Markdown** (`markdown.php`): acrescente `.md` ao endereço (a home é `/index.md`) ou envie `Accept: text/markdown`. Páginas inexistentes também respondem em Markdown, com status 404. As URLs `.md` são `noindex`, para não competir com a página original.
+- **Arquivos de descoberta** (`discovery.php`): `/openapi.json`, `/.well-known/ard.json`, `/.well-known/agent-skills/index.json`, `/.well-known/mcp/server-card.json`, `/.well-known/api-catalog`, além dos cabeçalhos `Link` e `Vary: Accept`. O servidor web precisa encaminhar `/.well-known/` ao WordPress (o nginx do Local bloqueia esse caminho).
+- **`llms.txt` reescrito**: quando usar o site, instruções para agentes, contato e somente páginas existentes. O arquivo físico é regravado quando a versão do tema muda.
+- **JSON-LD** (`inc/seo/schema.php`): identidade completa do negócio, `Person` do corretor com CRECI, `sameAs`, lista de imóveis na home e nas listagens, `AboutPage` e `ContactPage`. Novo campo **Outros perfis oficiais** em **Opções do Tema**.
+- **Rodapé com links institucionais** (Sobre, Fale conosco, Política de privacidade e Termos) e redirecionamento 301 de endereços comuns que davam 404, como `/contato/`, `/about/` e `/privacy/`.
+
+#### **Versão 1.4.10**
 - **Topo da home com construtoras corrigido no computador** (`assets/css/sections.css`): com o layout Clássico na página inicial, a faixa branca das construtoras (presa no rodapé do topo) cobria os botões "Ver imóveis" e "Entre em contato" e o título das construtoras em telas de 993px a 1920px. Agora o texto reserva o espaço da faixa, o retrato fica apoiado em cima dela em vez de cortado, e o título "Trabalhamos com as principais construtoras do mercado" ganha uma coluna fixa (antes ficava espremido em 6 linhas em telas largas). Celular e tablet não mudam.
 
 #### **Versão 1.4.9**

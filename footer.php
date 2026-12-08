@@ -82,6 +82,7 @@ if ( ! empty( $clean_wa_num ) ) {
 				<div class="copyright">
 					&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?>. <?php echo esc_html( imob_footer_mod( 'copyright' ) ); ?>
 				</div>
+				<?php imob_footer_legal_html(); ?>
 				<?php imob_footer_developer_html(); ?>
 			</div>
 		</div>
