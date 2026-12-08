@@ -980,29 +980,32 @@ function imob_render_llms_txt() {
 }
 
 /**
- * Sincroniza o arquivo físico llms.txt na raiz (caso exista arquivo legado de temas anteriores)
+ * Remove o llms.txt físico da raiz, deixado por versões anteriores do tema.
+ *
+ * O servidor web entrega esse arquivo sem informar a codificação e os acentos aparecem trocados.
+ * Sem ele, o WordPress responde em /llms.txt com charset UTF-8 e conteúdo sempre atual.
+ * Se não der para apagar, regrava com BOM, que também identifica o UTF-8.
  */
 function imob_sync_physical_llms_txt() {
 	$llms_file = ABSPATH . 'llms.txt';
-	if ( file_exists( $llms_file ) && is_writable( $llms_file ) ) {
-		$current = @file_get_contents( $llms_file );
-		$outdated = get_option( 'imob_llms_version' ) !== IMOB_THEME_VERSION; // Conteúdo gerado por versão anterior do tema.
-		if ( false !== $current && ( $outdated || strpos( $current, '/imovel/' ) !== false || strpos( $current, '/owner/' ) !== false ) ) {
-			@file_put_contents( $llms_file, imob_get_llms_txt_content() );
-			update_option( 'imob_llms_version', IMOB_THEME_VERSION );
-		}
+	if ( ! file_exists( $llms_file ) || @unlink( $llms_file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		return;
+	}
+	if ( get_option( 'imob_llms_version' ) !== IMOB_THEME_VERSION || doing_action( 'save_post' ) ) {
+		@file_put_contents( $llms_file, "\xEF\xBB\xBF" . imob_get_llms_txt_content() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		update_option( 'imob_llms_version', IMOB_THEME_VERSION );
 	}
 }
 add_action( 'init', 'imob_sync_physical_llms_txt', 100 );
-add_action( 'save_post', function( $post_id ) {
-	if ( wp_is_post_revision( $post_id ) ) {
-		return;
-	}
-	$llms_file = ABSPATH . 'llms.txt';
-	if ( file_exists( $llms_file ) && is_writable( $llms_file ) ) {
-		@file_put_contents( $llms_file, imob_get_llms_txt_content() );
-	}
-}, 99 );
+add_action(
+	'save_post',
+	function ( $post_id ) {
+		if ( ! wp_is_post_revision( $post_id ) ) {
+			imob_sync_physical_llms_txt();
+		}
+	},
+	99
+);
 
 /**
  * 5. Enriquecimento do robots.txt com Sitemap do Google News e permissões explícitas para Crawlers de IA (GEO)
