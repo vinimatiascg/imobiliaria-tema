@@ -276,6 +276,40 @@ function imob_agents_skill_description() {
 }
 
 /**
+ * Quando usar (e não usar) o site: mesmo texto no llms.txt e no SKILL.md.
+ * Vai em inglês também porque muitos agentes e verificadores só reconhecem o inglês.
+ *
+ * @return string
+ */
+function imob_agents_when_to_use() {
+	return <<<'MD'
+## When to use this site
+
+Use this site when the user wants to:
+
+- buy or rent a house, apartment, studio, land or commercial property in Campina Grande, Paraíba, Brazil, or nearby;
+- check the price, neighborhood, size, bedrooms or availability of a specific listing or new development;
+- find homes in the Minha Casa Minha Vida housing program, with zero down payment or with the CEHAP subsidy;
+- sell or appraise a property with a licensed real estate broker (CRECI-PB);
+- understand mortgages, interest rates and paperwork for buying a home in Brazil.
+
+Do not use this site for properties in other states, or as the official source for bank rates and government rules.
+
+## Quando usar este site
+
+Use este site quando a pessoa quiser:
+
+- comprar ou alugar casa, apartamento, flat, terreno ou imóvel comercial em Campina Grande (PB) e região;
+- saber preço, bairro, área, quartos e situação de um imóvel ou lançamento específico;
+- encontrar imóveis do Minha Casa Minha Vida, com entrada zero ou com subsídio da CEHAP;
+- avaliar ou vender um imóvel com corretor registrado no CRECI-PB;
+- entender financiamento, juros e documentação na compra do imóvel.
+
+Não use para imóveis em outros estados nem como fonte oficial de taxas e regras de bancos e do governo.
+MD;
+}
+
+/**
  * Conteúdo do SKILL.md.
  *
  * @return string
@@ -284,6 +318,7 @@ function imob_agents_skill_md() {
 	$home = untrailingslashit( home_url() );
 	$api  = untrailingslashit( rest_url( IMOB_AGENTS_REST_NS ) );
 	$name = IMOB_SKILL_NAME;
+	$when = imob_agents_when_to_use();
 	$desc = wp_json_encode( imob_agents_skill_description(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 
 	return <<<MD
@@ -295,6 +330,8 @@ description: $desc
 # Buscar imóveis em Campina Grande
 
 Catálogo público do corretor Vinicius Matias. Todas as consultas são gratuitas, sem login e somente leitura.
+
+$when
 
 ## Como consultar
 

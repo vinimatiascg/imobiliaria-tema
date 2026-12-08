@@ -880,20 +880,7 @@ function imob_get_llms_txt_content() {
 	$parts = array(
 		'# ' . get_bloginfo( 'name' ),
 		'> ' . $b['description'],
-		"## Quando usar este site (when to use)\n\n" . implode(
-			"\n",
-			array(
-				'Use este site quando a pessoa quiser:',
-				'',
-				'- comprar ou alugar casa, apartamento, flat, terreno ou imóvel comercial em Campina Grande (PB) e região;',
-				'- saber preço, bairro, área, quartos e situação de um imóvel ou lançamento específico;',
-				'- encontrar imóveis do Minha Casa Minha Vida, com entrada zero ou com subsídio da CEHAP;',
-				'- avaliar ou vender um imóvel com corretor registrado no CRECI-PB;',
-				'- entender financiamento, juros e documentação na compra do imóvel.',
-				'',
-				'Não use para imóveis em outros estados nem como fonte oficial de taxas e regras de bancos e do governo.',
-			)
-		),
+		imob_agents_when_to_use(),
 		"## Instruções para agentes (agent instructions)\n\n" . implode(
 			"\n",
 			array(

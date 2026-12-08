@@ -82,8 +82,8 @@ function imob_theme_options_html() {
 				<tr valign="top">
 					<th scope="row">Outros perfis oficiais</th>
 					<td>
-						<textarea name="imob_social_profiles" rows="4" class="large-text" placeholder="https://www.youtube.com/@..."><?php echo esc_textarea( get_option( 'imob_social_profiles' ) ); ?></textarea>
-						<p class="description">Um endereço por linha (YouTube, LinkedIn, Google Maps, TikTok). Entram nos dados estruturados para o Google e as IAs reconhecerem seus perfis.</p>
+						<textarea name="imob_social_profiles" rows="4" class="large-text" placeholder="https://www.linkedin.com/in/..."><?php echo esc_textarea( get_option( 'imob_social_profiles' ) ); ?></textarea>
+						<p class="description">Um endereço por linha, começando pelo LinkedIn, que os verificadores de IA usam para confirmar identidade. Também valem YouTube, Google Maps e TikTok. Entram nos dados estruturados para o Google e as IAs reconhecerem seus perfis.</p>
 					</td>
 				</tr>
 
