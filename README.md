@@ -4,11 +4,15 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ---
 
-## 🚀 Versão Atual: `1.5.0`
+## 🚀 Versão Atual: `1.5.1`
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.5.0** (Atualização Recente)
+#### **Versão 1.5.1** (Atualização Recente)
+- **"Quando usar este site" explícito para agentes de IA**: o mesmo texto, em inglês e português, no `llms.txt` e no `SKILL.md` (`imob_agents_when_to_use()` em `inc/agents/discovery.php`).
+- **Outros perfis oficiais** (**Opções do Tema**): a ajuda do campo passa a indicar o LinkedIn, aceito como prova de identidade no `sameAs`.
+
+#### **Versão 1.5.0**
 - **Site pronto para agentes de IA** (`inc/agents/`): quatro consultas públicas e somente leitura (buscar imóveis, ler página, buscar artigos e contato do corretor), definidas uma única vez em `tools.php` e oferecidas por API REST (`/wp-json/imob-agentes/v1/`), servidor MCP (`/mcp`) e WebMCP no navegador (`assets/js/webmcp.js`). Imóveis vendidos ou alugados ficam de fora por padrão.
 - **Páginas em Markdown** (`markdown.php`): acrescente `.md` ao endereço (a home é `/index.md`) ou envie `Accept: text/markdown`. Páginas inexistentes também respondem em Markdown, com status 404. As URLs `.md` são `noindex`, para não competir com a página original.
 - **Arquivos de descoberta** (`discovery.php`): `/openapi.json`, `/.well-known/ard.json`, `/.well-known/agent-skills/index.json`, `/.well-known/mcp/server-card.json`, `/.well-known/api-catalog`, além dos cabeçalhos `Link` e `Vary: Accept`. O servidor web precisa encaminhar `/.well-known/` ao WordPress (o nginx do Local bloqueia esse caminho).
