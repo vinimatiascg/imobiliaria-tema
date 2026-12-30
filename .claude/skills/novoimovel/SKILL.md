@@ -37,6 +37,7 @@ Imagens meramente ilustrativas.
 
 - **Contato é sempre o do Vinicius**, em artes, legendas, textos e botões: WhatsApp **(83) 99926-7089** (link `https://wa.me/5583999267089`), Instagram **@viniciusmatiascorretor**, site **www.viniciusmatias.com.br**. Nunca use telefone, @ do Instagram, site ou e-mail da construtora, de outro corretor ou de qualquer contato que venha no material do empreendimento.
 - O último slide do carrossel é **sempre** o mesmo modelo: título "Faça sua simulação sem compromisso" (fixo no script, não muda), os dados de contato do corretor, o RI (se houver) e "Imagens meramente ilustrativas.". Não coloque outro título nem parágrafo de texto nele.
+- **Subsídio e entrada zero em destaque**: em empreendimento popular com subsídio, o valor total do subsídio e a possibilidade de entrada zero (quando houver) são o destaque da arte. Use a capa com o campo `subsidio`, ponha um slide `subsidio` em segundo lugar e abra a legenda com esses valores. Mostre a composição (ex.: MCMV + CEHAP) só com os valores do material ou informados pelo usuário; se faltar o valor ou a composição, pergunte. Escreva sempre "de até" e "possibilidade de", e informe que depende da análise de crédito.
 - Use **apenas** informações que estão no material. Não invente metragem, preço, prazo de entrega, número de unidades, itens de lazer ou endereço. Se um dado útil não está no material, deixe de fora e cite na resposta final o que faltou.
 - Preço, condições de pagamento e tabela só entram se estiverem no material; nesse caso acrescente "Valores e condições sujeitos a alteração sem aviso prévio." antes do bloco do RI.
 
@@ -101,6 +102,8 @@ Formato do JSON (veja `scripts/exemplo-carrossel.json`):
 
 Tipos de slide:
 - `capa`: primeiro slide. Foto de fundo inteira, chamada curta (Lançamento, Na planta, Pronto para morar…), nome e localização. Precisa prender a atenção.
+  Com subsídio, acrescente à capa `"subsidio": {"total": "R$ 90 mil", "partes": [["R$ 55 mil", "Minha Casa Minha Vida"], ["R$ 35 mil", "CEHAP"]]}` e `"entrada": "Possibilidade de entrada zero"`: o total sai em letras grandes, com a soma e a faixa da entrada. A foto ocupa só a metade de cima (ajuste com `posicao`).
+- `subsidio`: a conta do subsídio em fundo da marca. Campos: `titulo`, `partes`, `total`, `entrada`, `texto` (ex.: parcelas) e `obs` (condição de análise de crédito). Estes dois recursos existem só no script Python.
 - `foto`: foto grande com título e uma ou duas frases curtas.
 - `lista`: foto no topo e até 6 itens com marcador.
 - `ficha`: pares rótulo/valor (até 8) em fundo da marca. `imagem` é opcional.
