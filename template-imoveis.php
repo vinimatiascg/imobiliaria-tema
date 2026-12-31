@@ -17,6 +17,7 @@ $tipo_sel       = isset( $_GET['tipo'] ) ? sanitize_text_field( $_GET['tipo'] ) 
 $localidade_sel = isset( $_GET['localidade'] ) ? sanitize_text_field( $_GET['localidade'] ) : ( isset( $_GET['bairro'] ) ? sanitize_text_field( $_GET['bairro'] ) : ( isset( $default_filter['localidade'] ) ? $default_filter['localidade'] : '' ) );
 $finalidade_sel = isset( $_GET['finalidade'] ) ? sanitize_text_field( $_GET['finalidade'] ) : ( isset( $default_filter['finalidade'] ) ? $default_filter['finalidade'] : '' );
 $estagio_sel    = isset( $_GET['estagio'] ) ? sanitize_text_field( $_GET['estagio'] ) : ( isset( $default_filter['estagio'] ) ? $default_filter['estagio'] : '' );
+$ocultar_vend   = ! empty( $default_filter['ocultar_vendidos'] );
 $termo_sel      = function_exists( 'imob_get_search_term' ) ? imob_get_search_term() : '';
 $has_filter     = '' !== $termo_sel || ! empty( $_GET['tipo'] ) || ! empty( $_GET['localidade'] ) || ! empty( $_GET['bairro'] ) || ! empty( $_GET['finalidade'] ) || ! empty( $_GET['estagio'] );
 
@@ -124,6 +125,15 @@ if ( ! empty( $finalidade_sel ) ) {
 	}
 }
 
+if ( $ocultar_vend ) {
+	$tax_query[] = array(
+		'taxonomy' => 'status_imovel',
+		'field'    => 'slug',
+		'terms'    => 'vendido',
+		'operator' => 'NOT IN',
+	);
+}
+
 if ( ! empty( $tax_query ) ) {
 	if ( count( $tax_query ) > 1 ) {
 		$tax_query['relation'] = 'AND';
@@ -172,7 +182,7 @@ $current_page_url = get_permalink();
 							<?php if ( ! empty( $termos_tipo ) && ! is_wp_error( $termos_tipo ) ) : ?>
 								<?php foreach ( $termos_tipo as $t ) : ?>
 									<option value="<?php echo esc_attr( $t->slug ); ?>" <?php selected( $tipo_sel, $t->slug ); ?>>
-										<?php echo esc_html( $t->name ); ?> (<?php echo intval( $t->count ); ?>)
+										<?php echo esc_html( $t->name . ( $ocultar_vend ? '' : ' (' . intval( $t->count ) . ')' ) ); ?>
 									</option>
 								<?php endforeach; ?>
 							<?php endif; ?>
@@ -190,7 +200,7 @@ $current_page_url = get_permalink();
 							<?php if ( ! empty( $termos_localidade ) && ! is_wp_error( $termos_localidade ) ) : ?>
 								<?php foreach ( $termos_localidade as $l ) : ?>
 									<option value="<?php echo esc_attr( $l->slug ); ?>" <?php selected( $localidade_sel, $l->slug ); ?>>
-										<?php echo esc_html( $l->name ); ?> (<?php echo intval( $l->count ); ?>)
+										<?php echo esc_html( $l->name . ( $ocultar_vend ? '' : ' (' . intval( $l->count ) . ')' ) ); ?>
 									</option>
 								<?php endforeach; ?>
 							<?php endif; ?>
@@ -221,7 +231,7 @@ $current_page_url = get_permalink();
 							<?php if ( ! empty( $termos_estagio ) && ! is_wp_error( $termos_estagio ) ) : ?>
 								<?php foreach ( $termos_estagio as $e ) : ?>
 									<option value="<?php echo esc_attr( $e->slug ); ?>" <?php selected( $estagio_sel, $e->slug ); ?>>
-										<?php echo esc_html( $e->name ); ?> (<?php echo intval( $e->count ); ?>)
+										<?php echo esc_html( $e->name . ( $ocultar_vend ? '' : ' (' . intval( $e->count ) . ')' ) ); ?>
 									</option>
 								<?php endforeach; ?>
 							<?php endif; ?>

@@ -4,11 +4,14 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ---
 
-## 🚀 Versão Atual: `1.5.3`
+## 🚀 Versão Atual: `1.5.4`
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.5.3** (Atualização Recente)
+#### **Versão 1.5.4** (Atualização Recente)
+- **Página "Imóveis no Ecoville" sem os vendidos** (`template-imoveis.php`): a listagem de `/imoveis-no-ecoville/` mostra só os imóveis disponíveis. Os filtros dessa página deixam de exibir a contagem ao lado de cada opção, que inclui os vendidos. Para fazer o mesmo em outra página de listagem, acrescente `'ocultar_vendidos' => true` ao filtro dela em `imob_get_page_default_property_filters()` (`inc/core/search-logic.php`).
+
+#### **Versão 1.5.3**
 - **Widget Grid de Imóveis sem residencial errado** (`inc/elementor/widgets/imovel-grid.php`): imóvel sem empreendimento preenchido mostrava "Inspire Itararé" no cartão. Agora a linha do residencial só aparece quando o campo está preenchido.
 - **Nova opção "Ocultar vendidos"** no widget Grid de Imóveis, desligada por padrão. Ligada, os imóveis com status Vendido saem da consulta e não ocupam vaga na quantidade escolhida.
 

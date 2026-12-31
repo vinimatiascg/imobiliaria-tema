@@ -285,6 +285,8 @@ function imob_agents_page_filters( $post ) {
 		$filters['bairro'] = $filters['localidade'];
 		unset( $filters['localidade'] );
 	}
+	// A busca dos agentes já exclui vendidos por padrão.
+	unset( $filters['ocultar_vendidos'] );
 	return $filters;
 }
 

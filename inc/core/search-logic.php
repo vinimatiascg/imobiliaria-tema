@@ -190,6 +190,8 @@ add_filter( 'posts_clauses', 'imob_termo_posts_clauses', 10, 2 );
 /**
  * Retorna filtros padrão para páginas de listagem de imóveis baseadas no slug da página
  *
+ * Com 'ocultar_vendidos' => true, a página não lista imóveis com status Vendido.
+ *
  * @param string $post_slug Slug da página atual
  * @return array
  */
@@ -213,7 +215,7 @@ function imob_get_page_default_property_filters( $post_slug ) {
 		'imoveis-comerciais'                                          => array( 'tipo' => 'comercial' ),
 		'imoveis-rurais'                                              => array( 'tipo' => 'outros' ),
 		'terrenos'                                                    => array( 'tipo' => 'terreno' ),
-		'imoveis-no-ecoville'                                         => array( 'localidade' => 'ecoville' ),
+		'imoveis-no-ecoville'                                         => array( 'localidade' => 'ecoville', 'ocultar_vendidos' => true ),
 	);
 
 	return isset( $map[ $post_slug ] ) ? $map[ $post_slug ] : null;
