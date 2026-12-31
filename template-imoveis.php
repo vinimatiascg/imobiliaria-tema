@@ -7,139 +7,18 @@
 
 get_header(); 
 
-// Verifica se a página atual possui filtros padrão (ex: /lancamentos/, /apartamentos/, /terrenos/, etc.)
+// Filtro padrão da página (GET prevalece).
 $queried_page   = get_queried_object();
 $page_slug      = ( $queried_page && ! empty( $queried_page->post_name ) ) ? $queried_page->post_name : '';
-$default_filter = function_exists( 'imob_get_page_default_property_filters' ) ? (array) imob_get_page_default_property_filters( $page_slug ) : array();
+$default_filter = (array) imob_get_page_default_property_filters( $page_slug );
 
-// Parâmetros selecionados (GET prevalece sobre o filtro padrão da página)
-$tipo_sel       = isset( $_GET['tipo'] ) ? sanitize_text_field( $_GET['tipo'] ) : ( isset( $default_filter['tipo'] ) ? $default_filter['tipo'] : '' );
-$localidade_sel = isset( $_GET['localidade'] ) ? sanitize_text_field( $_GET['localidade'] ) : ( isset( $_GET['bairro'] ) ? sanitize_text_field( $_GET['bairro'] ) : ( isset( $default_filter['localidade'] ) ? $default_filter['localidade'] : '' ) );
-$finalidade_sel = isset( $_GET['finalidade'] ) ? sanitize_text_field( $_GET['finalidade'] ) : ( isset( $default_filter['finalidade'] ) ? $default_filter['finalidade'] : '' );
-$estagio_sel    = isset( $_GET['estagio'] ) ? sanitize_text_field( $_GET['estagio'] ) : ( isset( $default_filter['estagio'] ) ? $default_filter['estagio'] : '' );
-$ocultar_vend   = ! empty( $default_filter['ocultar_vendidos'] );
-$termo_sel      = function_exists( 'imob_get_search_term' ) ? imob_get_search_term() : '';
-$has_filter     = '' !== $termo_sel || ! empty( $_GET['tipo'] ) || ! empty( $_GET['localidade'] ) || ! empty( $_GET['bairro'] ) || ! empty( $_GET['finalidade'] ) || ! empty( $_GET['estagio'] );
-
-// Termos para os filtros
-$termos_tipo = get_terms( array(
-	'taxonomy'   => 'tipo_imovel',
-	'hide_empty' => false,
-	'orderby'    => 'name',
-	'order'      => 'ASC',
-) );
-
-$termos_localidade = get_terms( array(
-	'taxonomy'   => 'localidade',
-	'hide_empty' => false,
-	'orderby'    => 'name',
-	'order'      => 'ASC',
-) );
-
-$termos_estagio = get_terms( array(
-	'taxonomy'   => 'estagio_obra',
-	'hide_empty' => false,
-	'orderby'    => 'name',
-	'order'      => 'ASC',
-) );
-
-// Construção da query de imóveis
-$paged = ( get_query_var( 'paged' ) ) ? get_query_var( 'paged' ) : ( ( get_query_var( 'page' ) ) ? get_query_var( 'page' ) : 1 );
-
-$args = array(
-	'post_type'      => 'imovel',
-	'post_status'    => 'publish',
+$sel        = imob_listing_selection( $default_filter );
+$has_filter = imob_listing_has_filter();
+$paged      = imob_listing_paged();
+$args       = imob_listing_query_args( $sel ) + array(
 	'posts_per_page' => 12,
 	'paged'          => $paged,
 );
-
-if ( '' !== $termo_sel ) {
-	$args['imob_termo'] = $termo_sel;
-}
-
-$tax_query = array();
-if ( ! empty( $tipo_sel ) ) {
-	$tipo_terms_group = array( $tipo_sel );
-	if ( 'comercial' === $tipo_sel ) {
-		$tipo_terms_group = array( 'comercial', 'sala-comercial', 'loja', 'predio-comercial', 'terreno-comercial' );
-	} elseif ( 'terreno' === $tipo_sel ) {
-		$tipo_terms_group = array( 'terreno', 'lote-em-condominio', 'terreno-comercial' );
-	} elseif ( 'apartamento' === $tipo_sel ) {
-		$tipo_terms_group = array( 'apartamento', 'apartamentos-de-2-quartos', 'apartamento-de-2-quartos-com-suite', 'apartamento-de-3-quartos', 'apartamento-de-3-quartos-com-suite', 'flat', 'studio' );
-	}
-
-	$tax_query[] = array(
-		'taxonomy' => 'tipo_imovel',
-		'field'    => 'slug',
-		'terms'    => $tipo_terms_group,
-	);
-}
-
-if ( ! empty( $localidade_sel ) ) {
-	$tax_query[] = array(
-		'taxonomy' => 'localidade',
-		'field'    => 'slug',
-		'terms'    => $localidade_sel,
-	);
-}
-
-if ( ! empty( $estagio_sel ) ) {
-	$tax_query[] = array(
-		'taxonomy' => 'estagio_obra',
-		'field'    => 'slug',
-		'terms'    => $estagio_sel,
-	);
-}
-
-if ( ! empty( $finalidade_sel ) ) {
-	$fin_val = strtolower( $finalidade_sel );
-	$tax_name = taxonomy_exists( 'finalidade' ) ? 'finalidade' : 'status_imovel';
-	$tax_terms = ( 'venda' === $fin_val )
-		? array( 'a-venda', 'para-vender', 'venda', 'para-venda', 'vender', 'disponivel' )
-		: array( 'aluguel', 'para-alugar', 'locacao', 'alugar', 'alugado' );
-	
-	$existing_term = false;
-	foreach ( $tax_terms as $tt ) {
-		if ( term_exists( $tt, $tax_name ) ) {
-			$existing_term = $tt;
-			break;
-		}
-	}
-
-	if ( $existing_term ) {
-		$tax_query[] = array(
-			'taxonomy' => $tax_name,
-			'field'    => 'slug',
-			'terms'    => $tax_terms,
-		);
-	} else {
-		$price_key = ( 'venda' === $fin_val ) ? '_imob_preco_venda' : '_imob_preco_aluguel';
-		$args['meta_query'] = array(
-			array(
-				'key'     => $price_key,
-				'value'   => 0,
-				'compare' => '>',
-				'type'    => 'NUMERIC',
-			)
-		);
-	}
-}
-
-if ( $ocultar_vend ) {
-	$tax_query[] = array(
-		'taxonomy' => 'status_imovel',
-		'field'    => 'slug',
-		'terms'    => 'vendido',
-		'operator' => 'NOT IN',
-	);
-}
-
-if ( ! empty( $tax_query ) ) {
-	if ( count( $tax_query ) > 1 ) {
-		$tax_query['relation'] = 'AND';
-	}
-	$args['tax_query'] = $tax_query;
-}
 
 $imoveis_query = new WP_Query( $args );
 $current_page_url = get_permalink();
@@ -158,117 +37,19 @@ $current_page_url = get_permalink();
 			</p>
 		</header>
 
-		<!-- BARRA DE FILTROS SUPERIOR -->
-		<div class="imob-archive-filters-bar">
-			<form method="get" action="<?php echo esc_url( $current_page_url ); ?>" class="imob-filters-form">
-				
-				<div class="imob-filters-grid">
-					<!-- BUSCA POR TERMO -->
-					<div class="imob-filter-group imob-filter-group--termo">
-						<label for="filter-termo">
-							<span class="material-symbols-outlined">search</span>
-							<?php _e( 'Buscar', 'imobiliaria-tema' ); ?>
-						</label>
-						<input type="search" name="termo" id="filter-termo" class="imob-filter-input" value="<?php echo esc_attr( $termo_sel ); ?>" placeholder="<?php esc_attr_e( 'Bairro, rua, código, condomínio, característica...', 'imobiliaria-tema' ); ?>" maxlength="100" autocomplete="off">
-					</div>
-					<!-- FILTRO POR TIPO -->
-					<div class="imob-filter-group">
-						<label for="filter-tipo">
-							<span class="material-symbols-outlined">home_work</span>
-							<?php _e( 'Tipo de Imóvel', 'imobiliaria-tema' ); ?>
-						</label>
-						<select name="tipo" id="filter-tipo" class="imob-filter-select">
-							<option value=""><?php _e( 'Todos os Tipos', 'imobiliaria-tema' ); ?></option>
-							<?php if ( ! empty( $termos_tipo ) && ! is_wp_error( $termos_tipo ) ) : ?>
-								<?php foreach ( $termos_tipo as $t ) : ?>
-									<option value="<?php echo esc_attr( $t->slug ); ?>" <?php selected( $tipo_sel, $t->slug ); ?>>
-										<?php echo esc_html( $t->name . ( $ocultar_vend ? '' : ' (' . intval( $t->count ) . ')' ) ); ?>
-									</option>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</select>
-					</div>
+		<?php
+		get_template_part(
+			'template-parts/imoveis-filtros',
+			null,
+			array(
+				'sel'        => $sel,
+				'has_filter' => $has_filter,
+				'action'     => $current_page_url,
+			)
+		);
+		?>
 
-					<!-- FILTRO POR LOCALIDADE -->
-					<div class="imob-filter-group">
-						<label for="filter-localidade">
-							<span class="material-symbols-outlined">location_on</span>
-							<?php _e( 'Localidade / Bairro', 'imobiliaria-tema' ); ?>
-						</label>
-						<select name="localidade" id="filter-localidade" class="imob-filter-select">
-							<option value=""><?php _e( 'Todas as Localidades', 'imobiliaria-tema' ); ?></option>
-							<?php if ( ! empty( $termos_localidade ) && ! is_wp_error( $termos_localidade ) ) : ?>
-								<?php foreach ( $termos_localidade as $l ) : ?>
-									<option value="<?php echo esc_attr( $l->slug ); ?>" <?php selected( $localidade_sel, $l->slug ); ?>>
-										<?php echo esc_html( $l->name . ( $ocultar_vend ? '' : ' (' . intval( $l->count ) . ')' ) ); ?>
-									</option>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</select>
-					</div>
-
-					<!-- FILTRO POR MODALIDADE (VENDA OU ALUGUEL) -->
-					<div class="imob-filter-group">
-						<label for="filter-finalidade">
-							<span class="material-symbols-outlined">sell</span>
-							<?php _e( 'Modalidade', 'imobiliaria-tema' ); ?>
-						</label>
-						<select name="finalidade" id="filter-finalidade" class="imob-filter-select">
-							<option value=""><?php _e( 'Todas as Modalidades', 'imobiliaria-tema' ); ?></option>
-							<option value="venda" <?php selected( $finalidade_sel, 'venda' ); ?>><?php _e( 'Comprar (Venda)', 'imobiliaria-tema' ); ?></option>
-							<option value="aluguel" <?php selected( $finalidade_sel, 'aluguel' ); ?>><?php _e( 'Alugar (Aluguel)', 'imobiliaria-tema' ); ?></option>
-						</select>
-					</div>
-
-					<!-- FILTRO POR ESTÁGIO DA OBRA -->
-					<div class="imob-filter-group">
-						<label for="filter-estagio">
-							<span class="material-symbols-outlined">construction</span>
-							<?php _e( 'Estágio da Obra', 'imobiliaria-tema' ); ?>
-						</label>
-						<select name="estagio" id="filter-estagio" class="imob-filter-select">
-							<option value=""><?php _e( 'Todos os Estágios', 'imobiliaria-tema' ); ?></option>
-							<?php if ( ! empty( $termos_estagio ) && ! is_wp_error( $termos_estagio ) ) : ?>
-								<?php foreach ( $termos_estagio as $e ) : ?>
-									<option value="<?php echo esc_attr( $e->slug ); ?>" <?php selected( $estagio_sel, $e->slug ); ?>>
-										<?php echo esc_html( $e->name . ( $ocultar_vend ? '' : ' (' . intval( $e->count ) . ')' ) ); ?>
-									</option>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</select>
-					</div>
-				</div>
-
-				<!-- AÇÕES (BOTÃO FILTRAR ALINHADO À DIREITA) -->
-				<div class="imob-filters-actions">
-					<?php if ( $has_filter ) : ?>
-						<a href="<?php echo esc_url( $current_page_url ); ?>" class="imob-btn-limpar" title="<?php esc_attr_e( 'Limpar todos os filtros', 'imobiliaria-tema' ); ?>">
-							<span class="material-symbols-outlined" style="font-size: 18px;">restart_alt</span>
-							<?php _e( 'Limpar Filtros', 'imobiliaria-tema' ); ?>
-						</a>
-					<?php endif; ?>
-
-					<button type="submit" class="imob-btn-filtrar">
-						<span class="material-symbols-outlined" style="font-size: 20px;">filter_alt</span>
-						<?php _e( 'Filtrar', 'imobiliaria-tema' ); ?>
-					</button>
-				</div>
-
-			</form>
-		</div>
-
-		<!-- BARRA DE RESULTADOS -->
-		<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 10px;">
-			<div style="color: var(--text-light); font-size: 0.95rem; font-weight: 500;">
-				<?php 
-				$total = $imoveis_query->found_posts;
-				printf( _n( 'Encontrado <strong>%s imóvel</strong>', 'Encontrados <strong>%s imóveis</strong>', $total, 'imobiliaria-tema' ), number_format_i18n( $total ) );
-				if ( $has_filter ) {
-					echo ' <span style="color: var(--accent-color); font-weight: 600;">(com filtros aplicados)</span>';
-				}
-				?>
-			</div>
-		</div>
+		<?php imob_listing_total( $imoveis_query, $has_filter ); ?>
 
 		<!-- GRID DE IMÓVEIS -->
 		<div class="imob-imovel-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px;">
@@ -386,21 +167,7 @@ $current_page_url = get_permalink();
 			?>
 		</div>
 
-		<!-- PAGINAÇÃO PRESERVANDO FILTROS -->
-		<div class="imob-pagination" style="margin-top: 50px; display: flex; justify-content: center; gap: 8px;">
-			<?php
-			$big = 999999999;
-			echo paginate_links( array(
-				'base'      => str_replace( $big, '%#%', esc_url( get_pagenum_link( $big ) ) ),
-				'format'    => '?paged=%#%',
-				'current'   => max( 1, $paged ),
-				'total'     => $imoveis_query->max_num_pages,
-				'prev_text' => '<span class="material-symbols-outlined" style="vertical-align: middle;">chevron_left</span>',
-				'next_text' => '<span class="material-symbols-outlined" style="vertical-align: middle;">chevron_right</span>',
-				'type'      => 'list',
-			) );
-			?>
-		</div>
+		<?php imob_listing_pagination( $imoveis_query, $paged ); ?>
 
 	</div>
 	<?php imob_contact_cta(); ?>

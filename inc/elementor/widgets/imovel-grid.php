@@ -105,60 +105,108 @@ class Imob_Elementor_Widget_imovel_grid extends \Elementor\Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'filter_finalidade',
+			[
+				'label' => __( 'Filtrar por Modalidade', 'imobiliaria-tema' ),
+				'type' => \Elementor\Controls_Manager::SELECT,
+				'options' => [
+					'' => __( 'Todas', 'imobiliaria-tema' ),
+					'venda' => __( 'Venda', 'imobiliaria-tema' ),
+					'aluguel' => __( 'Aluguel', 'imobiliaria-tema' ),
+				],
+				'default' => '',
+			]
+		);
+
+		$this->end_controls_section();
+
+		$this->start_controls_section(
+			'listagem_section',
+			[
+				'label' => __( 'Página de listagem', 'imobiliaria-tema' ),
+				'tab' => \Elementor\Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'mostrar_filtros',
+			[
+				'label' => __( 'Mostrar busca e filtros', 'imobiliaria-tema' ),
+				'description' => __( 'O visitante pode mudar tipo, bairro e modalidade. Os filtros escolhidos acima são o ponto de partida.', 'imobiliaria-tema' ),
+				'type' => \Elementor\Controls_Manager::SWITCHER,
+				'label_on' => __( 'Sim', 'imobiliaria-tema' ),
+				'label_off' => __( 'Não', 'imobiliaria-tema' ),
+				'return_value' => 'yes',
+				'default' => 'no',
+			]
+		);
+
+		$this->add_control(
+			'mostrar_paginacao',
+			[
+				'label' => __( 'Mostrar paginação', 'imobiliaria-tema' ),
+				'description' => __( 'Use em um só Grid de Imóveis por página.', 'imobiliaria-tema' ),
+				'type' => \Elementor\Controls_Manager::SWITCHER,
+				'label_on' => __( 'Sim', 'imobiliaria-tema' ),
+				'label_off' => __( 'Não', 'imobiliaria-tema' ),
+				'return_value' => 'yes',
+				'default' => 'no',
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 
-		$args = array(
-			'post_type' => 'imovel',
-			'posts_per_page' => $settings['posts_per_page'],
-		);
+		$filtros   = 'yes' === ( $settings['mostrar_filtros'] ?? '' );
+		$paginacao = 'yes' === ( $settings['mostrar_paginacao'] ?? '' );
+		$ocultar   = 'yes' === ( $settings['ocultar_vendidos'] ?? '' );
+		$paged     = $paginacao ? imob_listing_paged() : 1;
+		$sel       = [
+			'tipo' => $settings['filter_tipo'] ?? '',
+			'localidade' => $settings['filter_localidade'] ?? '',
+			'finalidade' => $settings['filter_finalidade'] ?? '',
+		];
+		$has_filter = false;
+		if ( $filtros ) {
+			$sel        = imob_listing_selection( $sel );
+			$has_filter = imob_listing_has_filter();
+		}
+
+		$args = imob_listing_query_args( $sel, $ocultar );
+		$args['posts_per_page'] = $settings['posts_per_page'];
+		$args['paged'] = $paged;
 
 		if ( 'yes' === $settings['destaque_only'] ) {
-			$args['meta_query'] = array(
-				array(
-					'key' => '_imob_destaque',
-					'value' => '1',
-					'compare' => '='
-				)
+			$args['meta_query'][] = array(
+				'key' => '_imob_destaque',
+				'value' => '1',
+				'compare' => '='
 			);
-		}
-
-		$tax_query = array();
-		if ( ! empty( $settings['filter_tipo'] ) ) {
-			$tax_query[] = array(
-				'taxonomy' => 'tipo_imovel',
-				'field'    => 'slug',
-				'terms'    => $settings['filter_tipo'],
-			);
-		}
-		if ( ! empty( $settings['filter_localidade'] ) ) {
-			$tax_query[] = array(
-				'taxonomy' => 'localidade',
-				'field'    => 'slug',
-				'terms'    => $settings['filter_localidade'],
-			);
-		}
-		if ( ! empty( $settings['ocultar_vendidos'] ) && 'yes' === $settings['ocultar_vendidos'] ) {
-			$tax_query[] = array(
-				'taxonomy' => 'status_imovel',
-				'field'    => 'slug',
-				'terms'    => 'vendido',
-				'operator' => 'NOT IN',
-			);
-		}
-
-		if ( ! empty( $tax_query ) ) {
-			$tax_query['relation'] = 'AND';
-			$args['tax_query'] = $tax_query;
 		}
 
 		$query = new \WP_Query( $args );
 
+		if ( $filtros ) {
+			get_template_part(
+				'template-parts/imoveis-filtros',
+				null,
+				[
+					'sel' => $sel,
+					'has_filter' => $has_filter,
+					'action' => get_permalink(),
+					'sem_contagem' => $ocultar,
+				]
+			);
+			imob_listing_total( $query, $has_filter );
+		}
+
 		if ( $query->have_posts() ) {
-			echo '<div class="imob-elementor-imovel-grid">';
+			// Na listagem, a coluna não estica quando sobram poucos imóveis.
+			echo '<div class="imob-elementor-imovel-grid"' . ( $filtros || $paginacao ? ' style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));"' : '' ) . '>';
 			while ( $query->have_posts() ) {
 				$query->the_post();
 				?>
@@ -236,6 +284,9 @@ class Imob_Elementor_Widget_imovel_grid extends \Elementor\Widget_Base {
 			}
 			echo '</div>';
 			wp_reset_postdata();
+			if ( $paginacao ) {
+				imob_listing_pagination( $query, $paged );
+			}
 		} else {
 			echo '<p>' . __( 'Nenhum imóvel encontrado.', 'imobiliaria-tema' ) . '</p>';
 		}

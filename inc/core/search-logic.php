@@ -188,37 +188,210 @@ function imob_termo_posts_clauses( $clauses, $query ) {
 add_filter( 'posts_clauses', 'imob_termo_posts_clauses', 10, 2 );
 
 /**
- * Retorna filtros padrão para páginas de listagem de imóveis baseadas no slug da página
+ * Páginas gerais de listagem montadas pelo tema (template-imoveis.php), pelo slug.
  *
- * Com 'ocultar_vendidos' => true, a página não lista imóveis com status Vendido.
+ * Páginas específicas (por tipo, bairro ou condomínio) não entram aqui: são montadas no
+ * Elementor com o widget Grid de Imóveis, que tem busca, filtros e paginação próprios.
  *
  * @param string $post_slug Slug da página atual
  * @return array
  */
 function imob_get_page_default_property_filters( $post_slug ) {
 	$map = array(
-		'imoveis'                                                     => array(),
-		'todos-os-imoveis'                                            => array(),
-		'resultados-da-pesquisa'                                      => array(),
-		'imoveis-em-destaque'                                         => array(),
-		'imoveis-a-venda'                                             => array( 'finalidade' => 'venda' ),
-		'lancamentos'                                                 => array( 'tipo' => 'lancamento' ),
-		'imoveis-com-possibilidade-de-entrada-zero-em-campina-grande' => array( 'tipo' => 'zero-de-entrada' ),
-		'imoveis-minha-casa-minha-vida-em-campina-grande'             => array( 'tipo' => 'mcmv' ),
-		'imoveis-com-subsidio-da-cehap-em-campina-grande'             => array( 'tipo' => 'subsidio-cehap' ),
-		'apartamentos'                                                => array( 'tipo' => 'apartamento' ),
-		'apartamentos-em-campina-grande'                              => array( 'tipo' => 'apartamento', 'localidade' => 'campina-grande' ),
-		'casas'                                                       => array( 'tipo' => 'casa' ),
-		'casas-em-condominio'                                         => array( 'tipo' => 'casa-em-condominio' ),
-		'casas-em-condominio-fechado-em-campina-grande'               => array( 'tipo' => 'casa-em-condominio' ),
-		'condominios-fechados-em-campina-grande'                      => array( 'tipo' => 'casa-em-condominio' ),
-		'imoveis-comerciais'                                          => array( 'tipo' => 'comercial' ),
-		'imoveis-rurais'                                              => array( 'tipo' => 'outros' ),
-		'terrenos'                                                    => array( 'tipo' => 'terreno' ),
-		'imoveis-no-ecoville'                                         => array( 'localidade' => 'ecoville', 'ocultar_vendidos' => true ),
+		'imoveis'                => array(),
+		'todos-os-imoveis'       => array(),
+		'resultados-da-pesquisa' => array(),
+		'imoveis-em-destaque'    => array(),
 	);
 
 	return isset( $map[ $post_slug ] ) ? $map[ $post_slug ] : null;
+}
+
+/**
+ * Configurações do widget Grid de Imóveis de uma página montada no Elementor.
+ *
+ * @param int $post_id Página.
+ * @return array|null Nulo quando a página não usa o widget.
+ */
+function imob_page_grid_settings( $post_id ) {
+	static $cache = array();
+	if ( array_key_exists( $post_id, $cache ) ) {
+		return $cache[ $post_id ];
+	}
+	$cache[ $post_id ] = null;
+	if ( 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+		return null;
+	}
+	$data = get_post_meta( $post_id, '_elementor_data', true );
+	if ( is_string( $data ) && false !== strpos( $data, 'imob_imovel_grid' ) ) {
+		$stack = (array) json_decode( $data, true );
+		while ( $stack ) {
+			$element = array_shift( $stack );
+			if ( 'imob_imovel_grid' === ( $element['widgetType'] ?? '' ) ) {
+				$cache[ $post_id ] = (array) ( $element['settings'] ?? array() );
+				break;
+			}
+			$stack = array_merge( (array) ( $element['elements'] ?? array() ), $stack );
+		}
+	}
+	return $cache[ $post_id ];
+}
+
+/**
+ * Seleção atual da listagem: o que o visitante escolheu ou, na falta, o padrão da página.
+ *
+ * @param array $defaults Padrão (tipo, localidade, finalidade, estagio).
+ * @return array
+ */
+function imob_listing_selection( $defaults = array() ) {
+	$sel = array( 'termo' => imob_get_search_term() );
+	foreach ( array( 'tipo', 'localidade', 'finalidade', 'estagio' ) as $key ) {
+		$raw = $_GET[ $key ] ?? ( 'localidade' === $key ? ( $_GET['bairro'] ?? null ) : null ); // phpcs:ignore WordPress.Security.NonceVerification
+		$sel[ $key ] = is_string( $raw ) ? sanitize_text_field( wp_unslash( $raw ) ) : (string) ( $defaults[ $key ] ?? '' );
+	}
+	return $sel;
+}
+
+/**
+ * O visitante aplicou algum filtro?
+ *
+ * @return bool
+ */
+function imob_listing_has_filter() {
+	return '' !== implode( '', imob_listing_selection() );
+}
+
+/**
+ * Página atual da listagem.
+ *
+ * @return int
+ */
+function imob_listing_paged() {
+	return max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+}
+
+/**
+ * Argumentos de WP_Query para uma seleção.
+ *
+ * @param array $sel              Seleção (termo, tipo, localidade, finalidade, estagio).
+ * @param bool  $ocultar_vendidos Exclui imóveis com status Vendido.
+ * @return array
+ */
+function imob_listing_query_args( $sel, $ocultar_vendidos = false ) {
+	$args = array(
+		'post_type'   => 'imovel',
+		'post_status' => 'publish',
+	);
+	if ( ! empty( $sel['termo'] ) ) {
+		$args['imob_termo'] = $sel['termo'];
+	}
+
+	$tax_query = array();
+	if ( ! empty( $sel['tipo'] ) ) {
+		$grupos      = array(
+			'comercial'   => array( 'comercial', 'sala-comercial', 'loja', 'predio-comercial', 'terreno-comercial' ),
+			'terreno'     => array( 'terreno', 'lote-em-condominio', 'terreno-comercial' ),
+			'apartamento' => array( 'apartamento', 'apartamentos-de-2-quartos', 'apartamento-de-2-quartos-com-suite', 'apartamento-de-3-quartos', 'apartamento-de-3-quartos-com-suite', 'flat', 'studio' ),
+		);
+		$tax_query[] = array(
+			'taxonomy' => 'tipo_imovel',
+			'field'    => 'slug',
+			'terms'    => $grupos[ $sel['tipo'] ] ?? array( $sel['tipo'] ),
+		);
+	}
+	foreach ( array( 'localidade' => 'localidade', 'estagio' => 'estagio_obra' ) as $key => $taxonomy ) {
+		if ( ! empty( $sel[ $key ] ) ) {
+			$tax_query[] = array(
+				'taxonomy' => $taxonomy,
+				'field'    => 'slug',
+				'terms'    => $sel[ $key ],
+			);
+		}
+	}
+
+	if ( ! empty( $sel['finalidade'] ) ) {
+		$venda    = 'venda' === strtolower( $sel['finalidade'] );
+		$taxonomy = taxonomy_exists( 'finalidade' ) ? 'finalidade' : 'status_imovel';
+		$terms    = $venda
+			? array( 'a-venda', 'para-vender', 'venda', 'para-venda', 'vender', 'disponivel' )
+			: array( 'aluguel', 'para-alugar', 'locacao', 'alugar', 'alugado' );
+		$existe   = false;
+		foreach ( $terms as $term ) {
+			if ( term_exists( $term, $taxonomy ) ) {
+				$existe = true;
+				break;
+			}
+		}
+		if ( $existe ) {
+			$tax_query[] = array(
+				'taxonomy' => $taxonomy,
+				'field'    => 'slug',
+				'terms'    => $terms,
+			);
+		} else {
+			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				array(
+					'key'     => $venda ? '_imob_preco_venda' : '_imob_preco_aluguel',
+					'value'   => 0,
+					'compare' => '>',
+					'type'    => 'NUMERIC',
+				),
+			);
+		}
+	}
+
+	if ( $ocultar_vendidos ) {
+		$tax_query[] = array(
+			'taxonomy' => 'status_imovel',
+			'field'    => 'slug',
+			'terms'    => 'vendido',
+			'operator' => 'NOT IN',
+		);
+	}
+
+	if ( $tax_query ) {
+		$tax_query['relation'] = 'AND';
+		$args['tax_query']     = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery
+	}
+	return $args;
+}
+
+/**
+ * Total de imóveis encontrados e paginação, iguais em todas as listagens.
+ */
+function imob_listing_total( $query, $has_filter ) {
+	$total = (int) $query->found_posts;
+	echo '<div style="color: var(--text-light); font-size: 0.95rem; font-weight: 500; margin-bottom: 25px;">';
+	/* translators: %s: quantidade. */
+	printf( _n( 'Encontrado <strong>%s imóvel</strong>', 'Encontrados <strong>%s imóveis</strong>', $total, 'imobiliaria-tema' ), esc_html( number_format_i18n( $total ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( $has_filter ) {
+		echo ' <span style="color: var(--accent-color); font-weight: 600;">(com filtros aplicados)</span>';
+	}
+	echo '</div>';
+}
+
+/**
+ * Paginação de uma listagem, preservando os filtros da URL.
+ *
+ * @param WP_Query $query Consulta.
+ * @param int      $paged Página atual.
+ */
+function imob_listing_pagination( $query, $paged ) {
+	$big   = 999999999;
+	$links = paginate_links(
+		array(
+			'base'      => str_replace( $big, '%#%', esc_url( get_pagenum_link( $big ) ) ),
+			'format'    => '?paged=%#%',
+			'current'   => $paged,
+			'total'     => $query->max_num_pages,
+			'prev_text' => '<span class="material-symbols-outlined" style="vertical-align: middle;">chevron_left</span>',
+			'next_text' => '<span class="material-symbols-outlined" style="vertical-align: middle;">chevron_right</span>',
+			'type'      => 'list',
+		)
+	);
+	if ( $links ) {
+		echo '<div class="imob-pagination" style="margin-top: 50px; display: flex; justify-content: center; gap: 8px;">' . $links . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
 }
 
 /**
@@ -250,6 +423,11 @@ function imob_search_template_include( $template ) {
 				if ( $blog_tpl ) {
 					return $blog_tpl;
 				}
+			}
+
+			// Página montada no Elementor com o widget Grid de Imóveis: o tema não interfere.
+			if ( null !== imob_page_grid_settings( $queried_obj->ID ) ) {
+				return $template;
 			}
 
 			// Páginas de listagem de imóveis por slug ou template legado do RealHomes
