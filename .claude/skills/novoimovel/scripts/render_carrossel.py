@@ -206,7 +206,80 @@ def fundo_foto(tela, base, s, topo_grad=True, baixo_grad=True):
 
 # ---------- tipos de slide ----------
 
+def caber(txt, peso, tamanho, max_w):
+    """Maior fonte, até `tamanho`, em que o texto cabe em uma linha."""
+    while tamanho > 20 and largura(txt, fonte(peso, tamanho)) > max_w:
+        tamanho -= 2
+    return fonte(peso, tamanho)
+
+
+def faixa(d, y, txt):
+    """Faixa dourada de largura total, para a possibilidade de entrada zero."""
+    h = 104
+    d.rounded_rectangle((M, y, W - M, y + h), radius=14, fill=rgba(DOURADO))
+    f = caber(txt, "ExtraBold", 50, W - 2 * M - 60)
+    escrever(d, M + (W - 2 * M - largura(txt, f)) / 2, y + (h - f.size * 1.2) / 2, txt, f, rgba(AZUL))
+    return y + h
+
+
+def s_capa_subsidio(tela, s, cfg, base):
+    """Capa com o subsídio total em destaque (campo `subsidio` no slide de capa)."""
+    sub = s["subsidio"]
+    tela.paste(Image.new("RGB", (W, H), AZUL), (0, 0))
+    if s.get("imagem"):
+        metade(tela, base, s, 660)
+    d = ImageDraw.Draw(tela)
+    mw = W - 2 * M
+    partes = sub.get("partes") or []
+    f_val = caber(sub["total"], "ExtraBold", 218, mw)
+    h_partes = 118 if partes else 0
+    h = 58 + f_val.size * 1.02 + h_partes + (104 + 26 if s.get("entrada") else 0) + 48 * 1.2 + 34 * 1.3 + 10
+    y = H - 112 - h
+    escrever(d, M, y, sub.get("rotulo") or "Subsídio total de até", fonte("Bold", 48), rgba(BRANCO))
+    y = escrever(d, M - 6, y + 58, sub["total"], f_val, rgba(DOURADO), lh=1.02)
+    if partes:
+        larg = (mw - 64 * (len(partes) - 1)) / len(partes)
+        for k, (val, nome) in enumerate(partes):
+            x = M + k * (larg + 64)
+            escrever(d, x, y, val, fonte("ExtraBold", 46), rgba(BRANCO), lh=1.1)
+            escrever(d, x, y + 50, nome, caber(nome, "Medium", 30, larg), rgba(BRANCO, 0.85))
+            if k:
+                escrever(d, x - 50, y, "+", fonte("ExtraBold", 46), rgba(DOURADO), lh=1.1)
+        y += h_partes
+    if s.get("entrada"):
+        y = faixa(d, y, s["entrada"]) + 26
+    y = escrever(d, M, y, s.get("titulo") or cfg.get("empreendimento", ""), caber(s.get("titulo") or cfg.get("empreendimento", ""), "ExtraBold", 48, mw), rgba(BRANCO))
+    if s.get("subtitulo"):
+        escrever(d, M, y + 4, s["subtitulo"], caber(s["subtitulo"], "Medium", 34, mw), rgba(BRANCO, 0.9), lh=1.3)
+
+
+def s_subsidio(tela, s, cfg, base):
+    """Conta do subsídio: parcelas somadas, total, entrada e observação."""
+    tela.paste(Image.new("RGB", (W, H), AZUL), (0, 0))
+    d = ImageDraw.Draw(tela)
+    mw = W - 2 * M
+    y = escrever(d, M, 170, s.get("titulo") or "Como o subsídio funciona", fonte("ExtraBold", 68), rgba(BRANCO), lh=1.08, max_w=mw) + 40
+    for k, (val, nome) in enumerate(s.get("partes") or []):
+        if k:
+            escrever(d, M, y + 8, "+", fonte("ExtraBold", 72), rgba(DOURADO), lh=1.1)
+        escrever(d, M + 76, y, val, fonte("ExtraBold", 84), rgba(BRANCO), lh=1.1)
+        y = escrever(d, M + 78, y + 94, nome, caber(nome, "Medium", 36, mw - 78), rgba(BRANCO, 0.85)) + 30
+    d.rectangle((M, y, W - M, y + 3), fill=rgba(DOURADO))
+    y += 28
+    escrever(d, M, y, s.get("rotulo") or "Subsídio total de até", fonte("Bold", 40), rgba(BRANCO))
+    f = caber(s["total"], "ExtraBold", 190, mw)
+    y = escrever(d, M - 5, y + 46, s["total"], f, rgba(DOURADO), lh=1.05) + 20
+    if s.get("entrada"):
+        y = faixa(d, y, s["entrada"]) + 30
+    if s.get("texto"):
+        y = escrever(d, M, y, s["texto"], fonte("Bold", 40), rgba(BRANCO), lh=1.3, max_w=mw) + 8
+    if s.get("obs"):
+        escrever(d, M, y, s["obs"], fonte("Regular", 27), rgba(BRANCO, 0.75), lh=1.4, max_w=mw)
+
+
 def s_capa(tela, s, cfg, base):
+    if s.get("subsidio"):
+        return s_capa_subsidio(tela, s, cfg, base)
     fundo_foto(tela, base, s)
     d = ImageDraw.Draw(tela)
     mw = W - 2 * M
@@ -364,7 +437,7 @@ def s_contato(tela, s, cfg, base):
             y = escrever(d, x, y, txt, f_leg, rgba(BRANCO, 0.7), lh=1.45, max_w=mw)
 
 
-TIPOS = {"capa": s_capa, "foto": s_foto, "lista": s_lista, "ficha": s_ficha, "planta": s_planta, "contato": s_contato}
+TIPOS = {"capa": s_capa, "foto": s_foto, "lista": s_lista, "ficha": s_ficha, "subsidio": s_subsidio, "planta": s_planta, "contato": s_contato}
 
 
 def main():

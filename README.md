@@ -4,11 +4,15 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ---
 
-## 🚀 Versão Atual: `1.5.2`
+## 🚀 Versão Atual: `1.5.3`
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.5.2** (Atualização Recente)
+#### **Versão 1.5.3** (Atualização Recente)
+- **Widget Grid de Imóveis sem residencial errado** (`inc/elementor/widgets/imovel-grid.php`): imóvel sem empreendimento preenchido mostrava "Inspire Itararé" no cartão. Agora a linha do residencial só aparece quando o campo está preenchido.
+- **Nova opção "Ocultar vendidos"** no widget Grid de Imóveis, desligada por padrão. Ligada, os imóveis com status Vendido saem da consulta e não ocupam vaga na quantidade escolhida.
+
+#### **Versão 1.5.2**
 - **Acentuação do `llms.txt` corrigida**: o tema remove o arquivo físico antigo da raiz, que o servidor entregava sem informar a codificação, e o WordPress passa a responder em `/llms.txt` com UTF-8. Se não houver permissão para apagar, o arquivo é regravado com BOM.
 
 #### **Versão 1.5.1**
