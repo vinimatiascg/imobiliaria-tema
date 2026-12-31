@@ -55,6 +55,18 @@ class Imob_Elementor_Widget_imovel_grid extends \Elementor\Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'ocultar_vendidos',
+			[
+				'label' => __( 'Ocultar vendidos', 'imobiliaria-tema' ),
+				'type' => \Elementor\Controls_Manager::SWITCHER,
+				'label_on' => __( 'Sim', 'imobiliaria-tema' ),
+				'label_off' => __( 'Não', 'imobiliaria-tema' ),
+				'return_value' => 'yes',
+				'default' => 'no',
+			]
+		);
+
 		// Get all term names for tipo_imovel
 		$tipos = get_terms([ 'taxonomy' => 'tipo_imovel', 'hide_empty' => false ]);
 		$tipo_options = [ '' => __( 'Todos', 'imobiliaria-tema' ) ];
@@ -129,7 +141,15 @@ class Imob_Elementor_Widget_imovel_grid extends \Elementor\Widget_Base {
 				'terms'    => $settings['filter_localidade'],
 			);
 		}
-		
+		if ( ! empty( $settings['ocultar_vendidos'] ) && 'yes' === $settings['ocultar_vendidos'] ) {
+			$tax_query[] = array(
+				'taxonomy' => 'status_imovel',
+				'field'    => 'slug',
+				'terms'    => 'vendido',
+				'operator' => 'NOT IN',
+			);
+		}
+
 		if ( ! empty( $tax_query ) ) {
 			$tax_query['relation'] = 'AND';
 			$args['tax_query'] = $tax_query;
@@ -193,8 +213,6 @@ class Imob_Elementor_Widget_imovel_grid extends \Elementor\Widget_Base {
 						
 						<?php if ( $empreendimento ) : ?>
 							<p class="imob-card-residencial">Residencial: <strong><?php echo esc_html( $empreendimento ); ?></strong></p>
-						<?php else : ?>
-							<p class="imob-card-residencial"><strong>Inspire Itararé</strong></p>
 						<?php endif; ?>
 
 						<div class="imob-card-features">
