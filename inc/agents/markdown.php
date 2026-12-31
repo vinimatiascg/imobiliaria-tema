@@ -254,6 +254,11 @@ function imob_md_page_listing( $post ) {
 		return "## Artigos\n\n" . implode( "\n", array_map( 'imob_md_post_line', $posts ) );
 	}
 
+	// Página do Elementor com o widget Grid de Imóveis: a lista já vem no conteúdo.
+	if ( null !== imob_page_grid_settings( $post->ID ) ) {
+		return '';
+	}
+
 	$filters = imob_agents_page_filters( $post );
 	if ( null === $filters ) {
 		return '';
@@ -276,6 +281,17 @@ function imob_md_page_listing( $post ) {
  * @return array|null Nulo quando a página não é listagem.
  */
 function imob_agents_page_filters( $post ) {
+	$grid = imob_page_grid_settings( $post->ID );
+	if ( null !== $grid ) {
+		return array_filter(
+			array(
+				'tipo'       => $grid['filter_tipo'] ?? '',
+				'bairro'     => $grid['filter_localidade'] ?? '',
+				'finalidade' => $grid['filter_finalidade'] ?? '',
+			)
+		);
+	}
+
 	$filters  = imob_get_page_default_property_filters( $post->post_name );
 	$template = (string) get_post_meta( $post->ID, '_wp_page_template', true );
 	if ( null === $filters ) {
@@ -285,8 +301,6 @@ function imob_agents_page_filters( $post ) {
 		$filters['bairro'] = $filters['localidade'];
 		unset( $filters['localidade'] );
 	}
-	// A busca dos agentes já exclui vendidos por padrão.
-	unset( $filters['ocultar_vendidos'] );
 	return $filters;
 }
 

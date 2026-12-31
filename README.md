@@ -4,11 +4,16 @@ Tema profissional para imobiliárias, corretores e portais imobiliários desenvo
 
 ---
 
-## 🚀 Versão Atual: `1.5.4`
+## 🚀 Versão Atual: `1.6.0`
 
 ### 📋 Histórico de Alterações (Changelog)
 
-#### **Versão 1.5.4** (Atualização Recente)
+#### **Versão 1.6.0** (Atualização Recente)
+- **Páginas de listagem específicas montadas no Elementor**: páginas por tipo, bairro ou condomínio (Casas, Terrenos, Imóveis no Ecoville etc.) deixam de ser geradas pelo tema a partir do slug. Para criar outra, duplique a página e troque o título e a categoria no widget **Grid de Imóveis**. O tema continua montando só as páginas gerais: `imoveis`, `todos-os-imoveis`, `resultados-da-pesquisa` e `imoveis-em-destaque`.
+- **Widget Grid de Imóveis com recursos de listagem**: novas opções **Mostrar busca e filtros**, **Mostrar paginação** e **Filtrar por Modalidade**. Toda página que usa o widget é renderizada pelo Elementor, com qualquer slug.
+- Os filtros, a consulta e a paginação passam a ser os mesmos no widget e em `template-imoveis.php` (`template-parts/imoveis-filtros.php` e funções `imob_listing_*` em `inc/core/search-logic.php`).
+
+#### **Versão 1.5.4**
 - **Página "Imóveis no Ecoville" sem os vendidos** (`template-imoveis.php`): a listagem de `/imoveis-no-ecoville/` mostra só os imóveis disponíveis. Os filtros dessa página deixam de exibir a contagem ao lado de cada opção, que inclui os vendidos. Para fazer o mesmo em outra página de listagem, acrescente `'ocultar_vendidos' => true` ao filtro dela em `imob_get_page_default_property_filters()` (`inc/core/search-logic.php`).
 
 #### **Versão 1.5.3**
